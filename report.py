@@ -131,14 +131,14 @@ def commentaires_qualitatifs(resultats: dict, scores_domaines: dict) -> list:
 
     # Point fort
     commentaires.append(
-        f"Point fort relatif : {max_domaine.split('—')[1].strip()} "
+        f"Point fort relatif : {max_domaine.split('—', 1)[-1].strip()} "
         f"({domaine_scores[max_domaine]*100:.0f} % de réussite)."
     )
 
     # Point faible
     if domaine_scores[min_domaine] < 0.5:
         commentaires.append(
-            f"Point de vigilance : {min_domaine.split('—')[1].strip()} "
+            f"Point de vigilance : {min_domaine.split('—', 1)[-1].strip()} "
             f"({domaine_scores[min_domaine]*100:.0f} % de réussite). "
             "Cette dimension mérite une attention particulière."
         )
@@ -296,12 +296,12 @@ def generer_rapport(resultats: dict) -> None:
 
         print("  Forces relatives :")
         for domaine, pct in tries[:2]:
-            print(f"    ▸ {domaine.split('—')[1].strip()} ({pct*100:.0f} %)")
+            print(f"    ▸ {domaine.split('—', 1)[-1].strip()} ({pct*100:.0f} %)")
         print()
         if len(tries) > 2:
             print("  Points de vigilance :")
             for domaine, pct in tries[-2:]:
-                print(f"    ▸ {domaine.split('—')[1].strip()} ({pct*100:.0f} %)")
+                print(f"    ▸ {domaine.split('—', 1)[-1].strip()} ({pct*100:.0f} %)")
         print()
 
     # ─── Commentaires qualitatifs ──────────────
