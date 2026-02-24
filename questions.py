@@ -14,7 +14,8 @@ SOUS_TEST_1 = {
         "Identifiez la règle logique et sélectionnez le symbole manquant\n"
         "parmi les choix proposés (tapez A, B, C ou D)."
     ),
-    "temps": 60,
+    "temps": 120,          # Généreux — ce test mesure le raisonnement, pas la vitesse
+    "chronometre": True,   # Raven's matrices : timed mais avec large marge
     "type": "choix_multiple",
     "max_score": 10,
     "items": [
@@ -165,7 +166,8 @@ SOUS_TEST_2 = {
         "Chaque item présente une suite de nombres avec un terme manquant.\n"
         "Trouvez la règle et entrez uniquement le nombre manquant."
     ),
-    "temps": 45,
+    "temps": 60,
+    "chronometre": True,   # Raisonnement quantitatif : délai raisonnable
     "type": "numerique",
     "max_score": 8,
     "items": [
@@ -215,7 +217,7 @@ SOUS_TEST_3 = {
         "Donnez la définition la plus précise et la plus complète possible\n"
         "du mot présenté. Vous avez 30 secondes par mot."
     ),
-    "temps": 30,
+    "chronometre": False,  # WAIS-IV : Vocabulaire NON chronométré
     "type": "texte_libre",
     "max_score": 24,  # 12 items × 2 pts
     "items": [
@@ -293,7 +295,7 @@ SOUS_TEST_4 = {
         "Pour chaque paire de concepts, expliquez en quoi ils se ressemblent.\n"
         "Cherchez la caractéristique commune la plus abstraite et précise."
     ),
-    "temps": 30,
+    "chronometre": False,  # WAIS-IV : Similitudes NON chronométré
     "type": "texte_libre",
     "max_score": 16,  # 8 items × 2 pts
     "items": [
@@ -355,6 +357,7 @@ SOUS_TEST_5 = {
         "Entrez les chiffres séparés par des espaces (ex. : 3 7 2)."
     ),
     "temps": 15,
+    "chronometre": True,   # WAIS-IV Digit Span : la limite de temps s'applique APRÈS présentation
     "type": "chiffres",
     "max_score": 12,  # 3 phases × 4 séries × 1 pt
     "phases": [
@@ -402,6 +405,7 @@ SOUS_TEST_6 = {
         "Résolvez chaque problème de tête, sans papier ni calculatrice.\n"
         "Entrez uniquement le résultat numérique."
     ),
+    "chronometre": True,   # WAIS-IV Arithmétique : 30–60 s par problème
     "type": "numerique",
     "max_score": 8,
     "items": [
@@ -442,7 +446,7 @@ SOUS_TEST_7 = {
         "Répondez le plus précisément possible à chaque question\n"
         "de culture générale. Vous avez 20 secondes par question."
     ),
-    "temps": 20,
+    "chronometre": False,  # WAIS-IV Information : NON chronométré
     "type": "texte_court",
     "max_score": 10,
     "items": [
@@ -500,7 +504,7 @@ SOUS_TEST_8 = {
         "Répondez aux questions sur des situations sociales ou des principes.\n"
         "Expliquez votre raisonnement de façon aussi complète que possible."
     ),
-    "temps": 45,
+    "chronometre": False,  # WAIS-IV Compréhension : NON chronométré
     "type": "texte_libre",
     "max_score": 12,  # 6 items × 2 pts
     "items": [
@@ -553,6 +557,7 @@ SOUS_TEST_9 = {
         "Entrez les chiffres séparés par des espaces (ex. : 4 7 1 9).\n"
         "La clé reste affichée pendant toute la durée de chaque série."
     ),
+    "chronometre": True,   # WAIS-IV Codage : test de VITESSE, toujours chronométré
     "type": "codage",
     "max_score": 3,
     "cle": "  A=4   B=7   C=1   D=9   E=3   F=6   G=2   H=8   I=5",
@@ -598,7 +603,8 @@ SOUS_TEST_10 = {
         "la MÊME figure pivotée de 90° dans le sens des aiguilles d'une montre.\n"
         "(Tapez A, B, C ou D.)"
     ),
-    "temps": 45,
+    "temps": 60,
+    "chronometre": True,   # Rotation mentale : délai nécessaire mais raisonnable
     "type": "choix_multiple",
     "max_score": 8,
     "items": [

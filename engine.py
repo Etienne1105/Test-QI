@@ -48,6 +48,21 @@ def entree_avec_timeout(invite: str, secondes: int):
         return None, True
 
 
+def entree_sans_timeout(invite: str):
+    """
+    Saisie sans limite de temps.
+    Utilisé pour les tests non chronométrés (Vocabulaire, Similitudes,
+    Connaissances générales, Compréhension sociale) conformément au
+    protocole WAIS-IV où ces sous-tests ne sont pas limités en temps.
+    Retourne (texte_saisi, False).
+    """
+    try:
+        reponse = input(invite)
+        return reponse.strip(), False
+    except EOFError:
+        return None, True
+
+
 # ──────────────────────────────────────────────
 # Utilitaires d'affichage
 # ──────────────────────────────────────────────
@@ -193,6 +208,7 @@ class MoteurEvaluation:
     def __init__(self):
         self.resultats = {}          # {id_test: {"score": int, "max": int, "temps_moyen": float}}
         self.temps_reponses = {}     # {id_test: [float, ...]}
+        self.meta = {}               # {"age": int, "debut": float, "fin": float}
 
     # ─── Point d'entrée ────────────────────────
 
@@ -245,6 +261,26 @@ class MoteurEvaluation:
         print()
         print(ligne())
         print()
+        # Collecte de l'âge (nécessaire pour contextualiser Gs / vitesse de traitement)
+        print()
+        print("  Avant de commencer, une information importante :")
+        print()
+        age = None
+        while age is None:
+            try:
+                s = input("  Votre âge (18–90 ans) : ").strip()
+                a = int(s)
+                if 18 <= a <= 90:
+                    age = a
+                else:
+                    print("  Veuillez entrer un âge compris entre 18 et 90 ans.")
+            except ValueError:
+                print("  Veuillez entrer un nombre entier.")
+        self.meta["age"] = age
+        print()
+        print(ligne())
+        print()
+        self.meta["debut"] = time.time()
         input("Appuyez sur ENTRÉE lorsque vous êtes prêt(e) à commencer... ")
 
     # ─── Exécution d'un sous-test ──────────────
@@ -276,6 +312,7 @@ class MoteurEvaluation:
 
         # ── Sous-tests à items classiques ──
         else:
+            chrono = st.get("chronometre", True)
             items = st.get("items", [])
             for idx, item in enumerate(items, 1):
                 if echecs_consecutifs >= 3:
@@ -285,7 +322,7 @@ class MoteurEvaluation:
                     break
 
                 temps = item.get("temps", st.get("temps", 30))
-                resultat = self._poser_question(sid, idx, len(items), item, stype, temps)
+                resultat = self._poser_question(sid, idx, len(items), item, stype, temps, chrono)
 
                 if resultat == 0:
                     echecs_consecutifs += 1
@@ -312,12 +349,17 @@ class MoteurEvaluation:
 
     # ─── Question standard ─────────────────────
 
-    def _poser_question(self, sid: int, idx: int, total: int, item: dict, stype: str, temps: int) -> int:
+    def _poser_question(self, sid: int, idx: int, total: int, item: dict,
+                        stype: str, temps: int, chronometre: bool = True) -> int:
         os.system("clear || cls")
         print()
         print(f"  Sous-test {sid}  —  Question {idx}/{total}")
         print(f"  {ligne('─', 50)}")
-        afficher_chrono(temps)
+        if chronometre:
+            afficher_chrono(temps)
+        else:
+            print("  (Prenez tout le temps nécessaire pour répondre.)")
+            print()
 
         # Affichage de la figure (matrices, spatial)
         if "figure" in item:
@@ -338,18 +380,22 @@ class MoteurEvaluation:
                     print(f"    {sous_ligne}")
             print()
 
-        # Saisie
+        # Saisie — avec ou sans minuterie selon le type de test
         debut = time.time()
-        if stype == "choix_multiple":
-            reponse, expire = entree_avec_timeout("  Votre réponse (A/B/C/D) : ", temps)
-        elif stype in ("numerique",):
-            reponse, expire = entree_avec_timeout("  Votre réponse (nombre) : ", temps)
-        elif stype == "texte_court":
-            reponse, expire = entree_avec_timeout("  Votre réponse : ", temps)
-        elif stype == "texte_libre":
-            reponse, expire = entree_avec_timeout("  Votre réponse : ", temps)
+        if chronometre:
+            invites = {
+                "choix_multiple": "  Votre réponse (A/B/C/D) : ",
+                "numerique":      "  Votre réponse (nombre) : ",
+            }
+            invite = invites.get(stype, "  Votre réponse : ")
+            reponse, expire = entree_avec_timeout(invite, temps)
         else:
-            reponse, expire = entree_avec_timeout("  Votre réponse : ", temps)
+            invites = {
+                "choix_multiple": "  Votre réponse (A/B/C/D) : ",
+                "numerique":      "  Votre réponse (nombre) : ",
+            }
+            invite = invites.get(stype, "  Votre réponse : ")
+            reponse, expire = entree_sans_timeout(invite)
 
         duree = time.time() - debut
         self.temps_reponses[sid].append(duree)
@@ -496,6 +542,7 @@ class MoteurEvaluation:
     # ─── Conclusion ────────────────────────────
 
     def _conclusion(self):
+        self.meta["fin"] = time.time()
         os.system("clear || cls")
         print()
         print(ligne("═"))

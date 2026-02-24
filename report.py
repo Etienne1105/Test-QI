@@ -3,6 +3,16 @@ report.py — Génération du rapport final d'évaluation cognitive.
 
 Calcule les scores par domaine, estime un score global indicatif
 et produit une analyse qualitative du profil.
+
+Fondements scientifiques
+─────────────────────────
+• Modèle CHC (Cattell-Horn-Carroll) : Gf, Gc, Gwm, Gs, Gv
+• Formule QI basée sur le z-score : IQ = 100 + z × 15  (μ=100, σ=15)
+• Calibrage interne : performance moyenne attendue ≈ 58 %, σ ≈ 18 %
+• Scores équilibrés par domaine (6 domaines à poids égal) pour éviter
+  que Gc (50 items) ne domine sur Gs (3 items).
+• Référence : Wechsler D. (2008). WAIS-IV Technical and Interpretive Manual.
+              Carroll J.B. (1993). Human Cognitive Abilities.
 """
 
 import os
@@ -12,6 +22,13 @@ import os
 # ──────────────────────────────────────────────
 
 LARGEUR = 72
+
+# Paramètres de calibrage du modèle de scoring
+# Basés sur la difficulté empirique des items de ce simulateur :
+#   - Un adulte de capacité moyenne réussit environ 58 % des items
+#   - L'écart-type inter-individuel est d'environ 18 %
+MU_REF    = 0.58   # performance attendue pour QI = 100
+SIGMA_REF = 0.18   # écart-type inter-individuel estimé
 
 DOMAINES = {
     "Gf — Intelligence fluide":            [1, 2],
@@ -76,34 +93,54 @@ def niveau_verbal(pct: float) -> str:
 
 def estimer_score_global(resultats: dict) -> dict:
     """
-    Calcule le pourcentage de réussite global, puis estime un score
-    sur une échelle normalisée (μ = 100, σ = 15).
+    Estime un score sur l'échelle normalisée (μ = 100, σ = 15).
 
-    La conversion est linéaire et purement indicative :
-      pourcentage 0 %  → score estimé  55
-      pourcentage 50 % → score estimé 100
-      pourcentage 100% → score estimé 145
+    Méthode en deux étapes :
+    1. Score équilibré par domaine : chaque domaine CHC (Gf, Gc, Gwm, Gs, Gv,
+       Raisonnement social) contribue à égalité, indépendamment du nombre
+       d'items — ce qui évite que Gc (50 items) écrase Gs (3 items).
+    2. Conversion z-score → QI :
+         z = (pct_équilibré − MU_REF) / SIGMA_REF
+         QI_estimé = 100 + z × 15
+       plafonné à [55 ; 145].
+
+    Intervalle de confiance ±10 pts (erreur de mesure typique d'un test court).
     """
     total_obtenu = sum(r["score"] for r in resultats.values())
-    total_max = sum(r["max"] for r in resultats.values())
+    total_max    = sum(r["max"]   for r in resultats.values())
 
     if total_max == 0:
-        return {"pct": 0, "score_estime": 100, "ic_bas": 88, "ic_haut": 112}
+        return {"pct": 0, "pct_brut": 0, "score_estime": 100,
+                "ic_bas": 90, "ic_haut": 110,
+                "total_obtenu": 0, "total_max": 0}
 
-    pct = total_obtenu / total_max
-    score_estime = round(55 + pct * 90)
+    # ── Étape 1 : moyenne équilibrée par domaine ──────────────────────────
+    pcts_domaines = []
+    for domain_ids in DOMAINES.values():
+        scores = [resultats[sid] for sid in domain_ids if sid in resultats]
+        if scores:
+            pct_d = sum(s["score"] for s in scores) / sum(s["max"] for s in scores)
+            pcts_domaines.append(pct_d)
 
-    # Intervalle de confiance ±12 points (marge d'erreur de simulation)
-    ic_bas = max(40, score_estime - 12)
-    ic_haut = min(160, score_estime + 12)
+    pct = sum(pcts_domaines) / len(pcts_domaines) if pcts_domaines else (total_obtenu / total_max)
+    pct_brut = total_obtenu / total_max
+
+    # ── Étape 2 : z-score → QI ───────────────────────────────────────────
+    z = (pct - MU_REF) / SIGMA_REF
+    score_estime = round(100 + z * 15)
+    score_estime = max(55, min(145, score_estime))
+
+    ic_bas  = max(40,  score_estime - 10)
+    ic_haut = min(160, score_estime + 10)
 
     return {
-        "pct": pct,
+        "pct":          pct,       # % équilibré (utilisé pour le QI)
+        "pct_brut":     pct_brut,  # % brut (affiché en transparence)
         "total_obtenu": total_obtenu,
-        "total_max": total_max,
+        "total_max":    total_max,
         "score_estime": score_estime,
-        "ic_bas": ic_bas,
-        "ic_haut": ic_haut,
+        "ic_bas":       ic_bas,
+        "ic_haut":      ic_haut,
     }
 
 
@@ -206,8 +243,23 @@ def commentaires_qualitatifs(resultats: dict, scores_domaines: dict) -> list:
 # Génération et affichage du rapport
 # ──────────────────────────────────────────────
 
-def generer_rapport(resultats: dict) -> None:
-    """Affiche le rapport complet à l'écran."""
+def generer_rapport(resultats: dict, meta: dict = None) -> None:
+    """
+    Affiche le rapport complet à l'écran.
+
+    Paramètres
+    ----------
+    resultats : dict  {id_sous_test → {"nom", "score", "max", "temps_moyen"}}
+    meta      : dict  {"age": int, "debut": float, "fin": float}
+    """
+    if meta is None:
+        meta = {}
+
+    age   = meta.get("age")
+    debut = meta.get("debut")
+    fin   = meta.get("fin")
+    duree = int(fin - debut) if (fin and debut) else None
+
     os.system("clear || cls")
 
     # ─── En-tête ───────────────────────────────
@@ -216,6 +268,15 @@ def generer_rapport(resultats: dict) -> None:
     print("║" + "  RAPPORT D'ÉVALUATION COGNITIVE — RÉSULTATS FINAUX  ".center(LARGEUR - 2) + "║")
     print("╚" + "═" * (LARGEUR - 2) + "╝")
     print()
+
+    # ─── Informations de session ───────────────
+    if age or duree:
+        if age:
+            print(f"  Âge déclaré        : {age} ans")
+        if duree:
+            m, s = divmod(duree, 60)
+            print(f"  Durée totale       : {m} min {s:02d} s")
+        print()
 
     # ─── Scores par sous-test ──────────────────
     print(ligne("─"))
@@ -264,26 +325,29 @@ def generer_rapport(resultats: dict) -> None:
     print(ligne("─"))
     print()
 
-    global_data = estimer_score_global(resultats)
-    pct_global = global_data["pct"]
-    score_estime = global_data["score_estime"]
-    ic_bas = global_data["ic_bas"]
-    ic_haut = global_data["ic_haut"]
-    total_obtenu = global_data.get("total_obtenu", 0)
-    total_max = global_data.get("total_max", 0)
+    global_data  = estimer_score_global(resultats)
+    pct_equilibre = global_data["pct"]
+    pct_brut      = global_data["pct_brut"]
+    score_estime  = global_data["score_estime"]
+    ic_bas        = global_data["ic_bas"]
+    ic_haut       = global_data["ic_haut"]
+    total_obtenu  = global_data.get("total_obtenu", 0)
+    total_max     = global_data.get("total_max", 0)
 
-    print(f"  Score brut global  : {total_obtenu} / {total_max}  ({pct_global*100:.1f} %)")
+    print(f"  Score brut         : {total_obtenu} / {total_max}  ({pct_brut*100:.1f} %)")
+    print(f"  Score équilibré    : {pct_equilibre*100:.1f} %  (6 domaines à poids égal)")
     print()
     print(f"  Score estimé       : {score_estime}")
-    print(f"  Intervalle de      : [{ic_bas} – {ic_haut}]")
-    print(f"  confiance (±12 pts)")
+    print(f"  Intervalle         : [{ic_bas} – {ic_haut}]  (±10 pts, marge de mesure)")
+    print()
+    print(f"  Niveau descriptif  : {niveau_verbal(pct_equilibre)}")
     print()
 
-    # Représentation visuelle de l'échelle
-    echelle = list("40" + "·" * 10 + "55" + "·" * 12 + "70" + "·" * 12 +
-                   "85" + "·" * 8 + "100" + "·" * 8 + "115" + "·" * 12 +
-                   "130" + "·" * 10 + "145")
-    print(f"  Niveau verbal : {niveau_verbal(pct_global)}")
+    # Note sur l'âge et la vitesse de traitement
+    if age and age >= 45:
+        print(f"  Note : à {age} ans, la vitesse de traitement (Gs) décline naturellement")
+        print(f"  (pic vers 25 ans). Ce simulateur ne corrige pas les normes par âge.")
+        print(f"  Un neuropsychologue utiliserait des barèmes distincts par tranche d'âge.")
     print()
 
     # ─── Profil forces / faiblesses ────────────

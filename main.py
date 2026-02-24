@@ -33,7 +33,7 @@ def main():
     try:
         moteur = MoteurEvaluation()
         moteur.lancer()
-        generer_rapport(moteur.resultats)
+        generer_rapport(moteur.resultats, moteur.meta)
     except KeyboardInterrupt:
         print("\n\n  Évaluation interrompue par l'utilisateur.")
         sys.exit(0)
