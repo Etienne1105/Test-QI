@@ -260,13 +260,21 @@ def generer_rapport(resultats: dict, meta: dict = None) -> None:
     fin   = meta.get("fin")
     duree = int(fin - debut) if (fin and debut) else None
 
+    demo_mode = meta.get("demo_mode", False)
+
     os.system("clear || cls")
 
     # ─── En-tête ───────────────────────────────
     print()
     print("╔" + "═" * (LARGEUR - 2) + "╗")
-    print("║" + "  RAPPORT D'ÉVALUATION COGNITIVE — RÉSULTATS FINAUX  ".center(LARGEUR - 2) + "║")
+    if demo_mode:
+        print("║" + "  RAPPORT DE DÉMONSTRATION — RÉSULTATS NON VALIDES  ".center(LARGEUR - 2) + "║")
+    else:
+        print("║" + "  RAPPORT D'ÉVALUATION COGNITIVE — RÉSULTATS FINAUX  ".center(LARGEUR - 2) + "║")
     print("╚" + "═" * (LARGEUR - 2) + "╝")
+    if demo_mode:
+        print()
+        print("  ⚠  SESSION D'ENTRAÎNEMENT : questions fictives, scores sans signification.")
     print()
 
     # ─── Informations de session ───────────────

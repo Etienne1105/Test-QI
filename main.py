@@ -12,6 +12,7 @@ Prérequis :
 
 import sys
 import os
+import argparse
 
 # Vérification de la version Python
 if sys.version_info < (3, 6):
@@ -30,8 +31,16 @@ from report import generer_rapport
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Simulateur d'évaluation cognitive")
+    parser.add_argument(
+        "--demo",
+        action="store_true",
+        help="Mode démonstration : 1 question fictive par sous-test (sans spoiler)",
+    )
+    args = parser.parse_args()
+
     try:
-        moteur = MoteurEvaluation()
+        moteur = MoteurEvaluation(demo_mode=args.demo)
         moteur.lancer()
         generer_rapport(moteur.resultats, moteur.meta)
     except KeyboardInterrupt:

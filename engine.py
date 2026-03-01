@@ -17,6 +17,246 @@ import os
 from questions import ALL_SUBTESTS
 
 # ──────────────────────────────────────────────
+# Questions fictives pour le mode démonstration
+# 1 question par sous-test — format identique au vrai test
+# ──────────────────────────────────────────────
+
+_DEMO_SUBTESTS = [
+    # ── ST1 : Raisonnement Matriciel ───────────────────────────────────────
+    {
+        "id": 1,
+        "nom": "Raisonnement Matriciel",
+        "description": (
+            "Chaque item présente une matrice 3×3 avec une case manquante.\n"
+            "Identifiez la règle logique et sélectionnez le symbole manquant\n"
+            "parmi les choix proposés (tapez A, B, C ou D)."
+        ),
+        "temps": 120,
+        "chronometre": True,
+        "type": "choix_multiple",
+        "max_score": 1,
+        "items": [
+            {
+                "figure": (
+                    "  ■  |  □  |  ■  \n"
+                    " ─────┼─────┼─────\n"
+                    "  □  |  ■  |  □  \n"
+                    " ─────┼─────┼─────\n"
+                    "  ■  |  □  |  ?  "
+                ),
+                "question": "Quel symbole complète la matrice ?",
+                "choix": ["A) ■", "B) □", "C) ▲", "D) ○"],
+                "reponse": "A",
+            }
+        ],
+    },
+    # ── ST2 : Séquences Logiques Numériques ───────────────────────────────
+    {
+        "id": 2,
+        "nom": "Séquences Logiques Numériques",
+        "description": (
+            "Trouvez le nombre qui suit logiquement la séquence.\n"
+            "Entrez uniquement le nombre manquant."
+        ),
+        "temps": 60,
+        "chronometre": True,
+        "type": "numerique",
+        "max_score": 1,
+        "items": [
+            {
+                "question": "Quelle est la suite : 2, 4, 6, ?",
+                "reponse": ["8"],
+            }
+        ],
+    },
+    # ── ST3 : Vocabulaire ─────────────────────────────────────────────────
+    {
+        "id": 3,
+        "nom": "Vocabulaire",
+        "description": (
+            "Définissez chaque mot avec vos propres mots.\n"
+            "Une réponse complète et précise vaut 2 points ;\n"
+            "une réponse partielle vaut 1 point."
+        ),
+        "chronometre": False,
+        "type": "texte_libre",
+        "max_score": 2,
+        "items": [
+            {
+                "question": "Que signifie le mot « pomme » ?",
+                "keywords_2pts": ["fruit", "arbre", "rouge", "verte", "manger", "comestible"],
+                "keywords_1pt": ["aliment", "nourriture", "plante", "vegetale"],
+            }
+        ],
+    },
+    # ── ST4 : Similitudes ─────────────────────────────────────────────────
+    {
+        "id": 4,
+        "nom": "Similitudes",
+        "description": (
+            "Pour chaque paire de mots, expliquez en quoi ces deux éléments\n"
+            "se ressemblent ou appartiennent à la même catégorie.\n"
+            "Visez une réponse générale et conceptuelle."
+        ),
+        "chronometre": False,
+        "type": "texte_libre",
+        "max_score": 2,
+        "items": [
+            {
+                "question": "En quoi un chat et un chien sont-ils similaires ?",
+                "keywords_2pts": ["animal", "mammifere", "domestique", "compagnie"],
+                "keywords_1pt": ["poils", "pattes", "quadrupede", "vivant", "bete"],
+            }
+        ],
+    },
+    # ── ST5 : Empan de Chiffres ───────────────────────────────────────────
+    {
+        "id": 5,
+        "nom": "Mémoire de Travail — Empan de Chiffres",
+        "description": (
+            "Ce sous-test comporte 3 phases :\n"
+            "  Phase A : Répétez les chiffres dans le MÊME ordre.\n"
+            "  Phase B : Répétez les chiffres en ordre INVERSE.\n"
+            "  Phase C : Répétez les chiffres en ordre CROISSANT (du plus petit au plus grand).\n"
+            "Entrez les chiffres séparés par des espaces (ex. : 3 7 2)."
+        ),
+        "temps": 15,
+        "chronometre": True,
+        "type": "chiffres",
+        "max_score": 3,
+        "phases": [
+            {
+                "label": "Phase A — Ordre direct",
+                "instruction": "Mémorisez, puis répétez les chiffres dans le MÊME ordre.",
+                "series": [
+                    {"chiffres": "1   2", "reponse": "1 2"},
+                ],
+            },
+            {
+                "label": "Phase B — Ordre inverse",
+                "instruction": "Mémorisez, puis répétez les chiffres en ordre INVERSE (du dernier au premier).",
+                "series": [
+                    {"chiffres": "3   4", "reponse": "4 3"},
+                ],
+            },
+            {
+                "label": "Phase C — Ordre croissant",
+                "instruction": "Mémorisez, puis répétez les chiffres en ordre CROISSANT (du plus petit au plus grand).",
+                "series": [
+                    {"chiffres": "5   2", "reponse": "2 5"},
+                ],
+            },
+        ],
+    },
+    # ── ST6 : Arithmétique Mentale ────────────────────────────────────────
+    {
+        "id": 6,
+        "nom": "Arithmétique Mentale",
+        "description": (
+            "Résolvez chaque problème de tête, sans papier ni calculatrice.\n"
+            "Entrez uniquement le résultat numérique."
+        ),
+        "temps": 30,
+        "chronometre": True,
+        "type": "numerique",
+        "max_score": 1,
+        "items": [
+            {
+                "question": "Combien font 3 + 5 ?",
+                "reponse": ["8"],
+            }
+        ],
+    },
+    # ── ST7 : Connaissances Générales ─────────────────────────────────────
+    {
+        "id": 7,
+        "nom": "Connaissances Générales",
+        "description": (
+            "Répondez brièvement à chaque question de culture générale.\n"
+            "Un ou deux mots suffisent."
+        ),
+        "chronometre": False,
+        "type": "texte_court",
+        "max_score": 1,
+        "items": [
+            {
+                "question": "Quelle est la couleur du ciel par temps clair ?",
+                "reponse": ["bleu", "bleue", "azur"],
+            }
+        ],
+    },
+    # ── ST8 : Compréhension Sociale et Jugement ───────────────────────────
+    {
+        "id": 8,
+        "nom": "Compréhension Sociale et Jugement",
+        "description": (
+            "Lisez chaque situation et expliquez ce qu'il serait le plus\n"
+            "approprié de faire ou pourquoi certaines règles existent."
+        ),
+        "chronometre": False,
+        "type": "texte_libre",
+        "max_score": 2,
+        "items": [
+            {
+                "question": "Pourquoi faut-il s'arrêter à un feu rouge ?",
+                "keywords_2pts": ["securite", "accident", "danger", "circulation", "loi", "regle"],
+                "keywords_1pt": ["arreter", "prudence", "signal", "code", "proteger"],
+            }
+        ],
+    },
+    # ── ST9 : Codage Symbolique ───────────────────────────────────────────
+    {
+        "id": 9,
+        "nom": "Vitesse de Traitement — Codage Symbolique",
+        "description": (
+            "Une clé d'association lettre → chiffre vous sera présentée.\n"
+            "Décodez chaque série de lettres en chiffres correspondants.\n"
+            "Entrez les chiffres séparés par des espaces (ex. : 1 2 3).\n"
+            "La clé reste affichée pendant toute la durée de chaque série."
+        ),
+        "chronometre": True,
+        "type": "codage",
+        "max_score": 1,
+        "cle": "  A=1   B=2   C=3",
+        "cle_dict": {"A": "1", "B": "2", "C": "3"},
+        "series": [
+            {
+                "label": "Série d'entraînement",
+                "sequence": "A  B  C",
+                "reponse": "1 2 3",
+                "temps": 30,
+            }
+        ],
+    },
+    # ── ST10 : Raisonnement Spatial ───────────────────────────────────────
+    {
+        "id": 10,
+        "nom": "Raisonnement Spatial — Rotation Mentale",
+        "description": (
+            "Chaque item présente une figure de référence et quatre figures\n"
+            "candidates. Identifiez la figure candidate qui est une\n"
+            "rotation (sans miroir) de la figure de référence."
+        ),
+        "temps": 60,
+        "chronometre": True,
+        "type": "choix_multiple",
+        "max_score": 1,
+        "items": [
+            {
+                "figure": (
+                    "Référence : →\n"
+                    "\n"
+                    "A) →   B) ←   C) ↑   D) ↓"
+                ),
+                "question": "Quelle figure est identique à la référence (pas de miroir) ?",
+                "choix": ["A) →", "B) ←", "C) ↑", "D) ↓"],
+                "reponse": "A",
+            }
+        ],
+    },
+]
+
+# ──────────────────────────────────────────────
 # Gestion du délai d'expiration
 # ──────────────────────────────────────────────
 
@@ -205,7 +445,8 @@ class MoteurEvaluation:
         "Pour une évaluation officielle, consultez un neuropsychologue."
     )
 
-    def __init__(self):
+    def __init__(self, demo_mode: bool = False):
+        self.demo_mode = demo_mode
         self.resultats = {}          # {id_test: {"score": int, "max": int, "temps_moyen": float}}
         self.temps_reponses = {}     # {id_test: [float, ...]}
         self.meta = {}               # {"age": int, "debut": float, "fin": float}
@@ -214,7 +455,8 @@ class MoteurEvaluation:
 
     def lancer(self):
         self._introduction()
-        for sous_test in ALL_SUBTESTS:
+        subtests = _DEMO_SUBTESTS if self.demo_mode else ALL_SUBTESTS
+        for sous_test in subtests:
             self._executer_sous_test(sous_test)
         self._conclusion()
 
@@ -222,10 +464,18 @@ class MoteurEvaluation:
 
     def _introduction(self):
         os.system("clear || cls")
-        titre_boite(
-            "SIMULATEUR D'ÉVALUATION COGNITIVE\n"
-            "Version éducative — Administration en français"
-        )
+        if self.demo_mode:
+            titre_boite(
+                "SIMULATEUR D'ÉVALUATION COGNITIVE\n"
+                "*** MODE DÉMONSTRATION — Questions fictives ***\n"
+                "Ce mode permet de pratiquer l'exécution sans spoiler\n"
+                "les vraies questions. Les résultats ne sont pas valides."
+            )
+        else:
+            titre_boite(
+                "SIMULATEUR D'ÉVALUATION COGNITIVE\n"
+                "Version éducative — Administration en français"
+            )
         print(self.AVERTISSEMENT)
         print()
         print(ligne())
@@ -543,6 +793,7 @@ class MoteurEvaluation:
 
     def _conclusion(self):
         self.meta["fin"] = time.time()
+        self.meta["demo_mode"] = self.demo_mode
         os.system("clear || cls")
         print()
         print(ligne("═"))
