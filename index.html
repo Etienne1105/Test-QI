@@ -1,0 +1,2162 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulateur d'Évaluation Cognitive</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   CSS Variables — Theme System
+   ═══════════════════════════════════════════ */
+:root {
+  --accent: #00d4aa;
+  --accent-bright: #2ef5c8;
+  --accent-dim: #009d7e;
+  --bg: #0d1117;
+  --bg-card: #161b22;
+  --bg-elevated: #1c2129;
+  --text: #e6edf3;
+  --text-dim: rgba(230, 237, 243, 0.5);
+  --border: rgba(48, 54, 61, 0.8);
+  --border-accent: rgba(0, 212, 170, 0.25);
+  --danger: #f85149;
+  --warning: #d29922;
+  --success: #3fb950;
+  --font-body: 'Space Grotesk', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --radius: 6px;
+  --transition: 0.3s ease;
+}
+
+[data-theme="light"] {
+  --accent: #008f72;
+  --accent-bright: #00b894;
+  --accent-dim: #006b56;
+  --bg: #f0f2f5;
+  --bg-card: #ffffff;
+  --bg-elevated: #f8f9fa;
+  --text: #1a1e24;
+  --text-dim: rgba(26, 30, 36, 0.5);
+  --border: rgba(0, 0, 0, 0.12);
+  --border-accent: rgba(0, 143, 114, 0.25);
+}
+
+/* ═══════════════════════════════════════════
+   Global Reset & Base
+   ═══════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+}
+
+#webgl-bg {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100vw; height: 100vh;
+  z-index: 0;
+  pointer-events: none;
+}
+
+#app-root {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+/* ═══════════════════════════════════════════
+   Card System
+   ═══════════════════════════════════════════ */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 40px 44px;
+  max-width: 720px;
+  width: 100%;
+  box-shadow: 0 1px 0 0 rgba(255,255,255,0.03) inset,
+              0 12px 40px rgba(0,0,0,0.4),
+              0 2px 6px rgba(0,0,0,0.25);
+}
+
+[data-theme="light"] .card {
+  box-shadow: 0 1px 0 0 rgba(255,255,255,0.8) inset,
+              0 12px 40px rgba(0,0,0,0.08),
+              0 2px 6px rgba(0,0,0,0.06);
+}
+
+.card-wide {
+  max-width: 900px;
+}
+
+/* ═══════════════════════════════════════════
+   Typography
+   ═══════════════════════════════════════════ */
+h1 {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.02em;
+  margin-bottom: 8px;
+}
+
+h2 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -0.01em;
+  margin-bottom: 12px;
+}
+
+h3 {
+  font-size: 1.05rem;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+p, li { line-height: 1.6; }
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+}
+
+.dim { color: var(--text-dim); }
+.accent { color: var(--accent); }
+.small { font-size: 0.85rem; }
+
+/* ═══════════════════════════════════════════
+   Buttons
+   ═══════════════════════════════════════════ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 28px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(0, 212, 170, 0.04);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dim) 100%);
+  border: none;
+  color: #fff;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: 0 2px 12px rgba(0, 212, 170, 0.25), 0 1px 3px rgba(0,0,0,0.15);
+  position: relative;
+}
+
+.btn-primary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(255,255,255,0.12) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+.btn-primary:hover {
+  background: linear-gradient(135deg, var(--accent-bright) 0%, var(--accent) 100%);
+  box-shadow: 0 4px 20px rgba(0, 212, 170, 0.35), 0 2px 6px rgba(0,0,0,0.2);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 6px rgba(0, 212, 170, 0.2);
+}
+
+[data-theme="light"] .btn-primary {
+  color: #fff;
+}
+
+.btn-choice {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  text-align: left;
+  padding: 16px 22px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  gap: 16px;
+  background: rgba(255,255,255,0.02);
+  transition: all 0.2s ease;
+}
+
+.btn-choice:hover {
+  background: rgba(0, 212, 170, 0.08);
+  border-color: rgba(0, 212, 170, 0.4);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.2), 0 0 0 1px rgba(0, 212, 170, 0.15);
+}
+
+.btn-choice.selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  transform: none;
+  box-shadow: 0 2px 12px rgba(0, 212, 170, 0.3);
+}
+
+/* ═══════════════════════════════════════════
+   Inputs
+   ═══════════════════════════════════════════ */
+input[type="text"],
+input[type="number"],
+textarea {
+  width: 100%;
+  padding: 13px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(0,0,0,0.2);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  transition: all 0.2s ease;
+  outline: none;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1) inset;
+}
+
+[data-theme="light"] input[type="text"],
+[data-theme="light"] input[type="number"],
+[data-theme="light"] textarea {
+  background: rgba(0,0,0,0.03);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04) inset;
+}
+
+input:focus, textarea:focus {
+  border-color: rgba(0, 212, 170, 0.5);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1) inset, 0 0 0 3px rgba(0, 212, 170, 0.1);
+}
+
+textarea { resize: vertical; min-height: 100px; }
+
+input::placeholder, textarea::placeholder {
+  color: var(--text-dim);
+  opacity: 0.6;
+}
+
+/* ═══════════════════════════════════════════
+   Timer Arc
+   ═══════════════════════════════════════════ */
+.timer-container {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.timer-text {
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  font-weight: 700;
+  min-width: 50px;
+}
+
+/* ═══════════════════════════════════════════
+   Progress Bar
+   ═══════════════════════════════════════════ */
+.progress-bar-container {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+.progress-track {
+  flex: 1;
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 2px;
+  transition: width 0.3s ease;
+}
+
+/* ═══════════════════════════════════════════
+   Matrix / Figure Display
+   ═══════════════════════════════════════════ */
+.figure-display {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin: 16px 0;
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  white-space: pre;
+  line-height: 1.5;
+  text-align: center;
+  overflow-x: auto;
+}
+
+/* ═══════════════════════════════════════════
+   Coding Key (ST9)
+   ═══════════════════════════════════════════ */
+.coding-key {
+  position: sticky;
+  top: 0;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-accent);
+  border-radius: var(--radius);
+  padding: 12px 20px;
+  margin-bottom: 16px;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  text-align: center;
+  z-index: 10;
+}
+
+/* ═══════════════════════════════════════════
+   Digit Span Show
+   ═══════════════════════════════════════════ */
+.digit-show {
+  font-family: var(--font-mono);
+  font-size: 2.5rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--accent);
+  padding: 40px;
+  letter-spacing: 12px;
+}
+
+/* ═══════════════════════════════════════════
+   Report Styles
+   ═══════════════════════════════════════════ */
+.score-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+  font-size: 0.9rem;
+}
+
+.score-table th {
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 2px solid var(--border);
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.score-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(212, 160, 23, 0.1);
+}
+
+.score-table tr:hover td {
+  background: rgba(0, 212, 170, 0.04);
+}
+
+.domain-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.domain-label {
+  width: 200px;
+  font-size: 0.85rem;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.domain-track {
+  flex: 1;
+  height: 16px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.domain-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 3px;
+  transition: width 1s ease;
+}
+
+.domain-pct {
+  width: 50px;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+.iq-gauge {
+  text-align: center;
+  padding: 30px;
+}
+
+.iq-number {
+  font-family: var(--font-mono);
+  font-size: 4rem;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: -0.02em;
+}
+
+.iq-label {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  margin-top: 4px;
+}
+
+.iq-interval {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  color: var(--accent);
+  margin-top: 8px;
+}
+
+.qualitative-note {
+  padding: 12px 16px;
+  margin-bottom: 8px;
+  border-left: 3px solid var(--accent);
+  background: rgba(0, 212, 170, 0.04);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.disclaimer {
+  margin-top: 24px;
+  padding: 16px;
+  border: 1px solid var(--warning);
+  border-radius: var(--radius);
+  background: rgba(210, 153, 34, 0.06);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.radar-container {
+  max-width: 400px;
+  margin: 20px auto;
+}
+
+/* ═══════════════════════════════════════════
+   Theme Toggle
+   ═══════════════════════════════════════════ */
+.theme-toggle {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 100;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--text-dim);
+  transition: all var(--transition);
+}
+
+.theme-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Demo badge */
+.demo-badge {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 100;
+  background: rgba(210, 153, 34, 0.1);
+  border: 1px solid var(--warning);
+  border-radius: var(--radius);
+  padding: 4px 12px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--warning);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+/* ═══════════════════════════════════════════
+   Animations
+   ═══════════════════════════════════════════ */
+.fade-in {
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.fade-out {
+  animation: fadeOut 0.2s ease forwards;
+}
+
+@keyframes fadeOut {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-8px); }
+}
+
+/* Toggle switch */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.toggle-switch {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  background: var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background var(--transition);
+  border: none;
+  flex-shrink: 0;
+}
+
+.toggle-switch.active {
+  background: var(--accent);
+}
+
+.toggle-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  background: var(--text);
+  border-radius: 50%;
+  transition: transform var(--transition);
+}
+
+.toggle-switch.active::after {
+  transform: translateX(22px);
+  background: var(--bg);
+}
+
+/* Spacing */
+.mt-8  { margin-top: 8px; }
+.mt-12 { margin-top: 12px; }
+.mt-16 { margin-top: 16px; }
+.mt-20 { margin-top: 20px; }
+.mt-24 { margin-top: 24px; }
+.mb-8  { margin-bottom: 8px; }
+.mb-12 { margin-bottom: 12px; }
+.mb-16 { margin-bottom: 16px; }
+.gap-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+/* Rotation grid */
+.rotation-grid {
+  display: inline-grid;
+  grid-template-columns: repeat(3, 32px);
+  grid-template-rows: repeat(3, 32px);
+  gap: 3px;
+  margin: 4px;
+}
+
+.rotation-cell {
+  width: 32px;
+  height: 32px;
+  border-radius: 3px;
+}
+
+.rotation-cell.filled {
+  background: var(--accent);
+}
+
+.rotation-cell.empty {
+  background: var(--border);
+}
+
+/* Matrix SVG */
+.matrix-svg {
+  display: block;
+  margin: 24px auto;
+}
+
+.matrix-svg text {
+  fill: var(--text);
+}
+
+@keyframes qPulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .card { padding: 20px; }
+  h1 { font-size: 1.4rem; }
+  .domain-label { width: 120px; font-size: 0.75rem; }
+  .iq-number { font-size: 3rem; }
+  .btn-choice { padding: 10px 14px; font-size: 0.9rem; }
+  .rotation-grid { grid-template-columns: repeat(3, 26px); grid-template-rows: repeat(3, 26px); }
+  .rotation-cell { width: 26px; height: 26px; }
+}
+
+/* Section divider in report */
+.section-divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 24px 0;
+}
+
+/* Subtest list */
+.subtest-list {
+  list-style: none;
+  padding: 0;
+}
+
+.subtest-list li {
+  padding: 4px 0;
+  font-size: 0.9rem;
+}
+
+.subtest-list li span.num {
+  display: inline-block;
+  width: 28px;
+  font-family: var(--font-mono);
+  color: var(--accent);
+  font-weight: 600;
+}
+</style>
+</head>
+<body>
+<canvas id="webgl-bg"></canvas>
+<div id="app-root"></div>
+
+<!-- ═══════════════════════════════════════════
+     WebGL Synthwave Background
+     ═══════════════════════════════════════════ -->
+<script>
+(function() {
+  const canvas = document.getElementById('webgl-bg');
+  const gl = canvas.getContext('webgl', { alpha: false, antialias: false });
+  if (!gl) return;
+
+  let intensity = 0.5;
+  let isLight = false;
+
+  window.__setShaderIntensity = (v) => { intensity = v; };
+  window.__setShaderLight = (v) => { isLight = v; };
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio, 2);
+    canvas.width = window.innerWidth * dpr;
+    canvas.height = window.innerHeight * dpr;
+    canvas.style.width = window.innerWidth + 'px';
+    canvas.style.height = window.innerHeight + 'px';
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const vsrc = `attribute vec2 a_pos;void main(){gl_Position=vec4(a_pos,0,1);}`;
+  const fsrc = `
+precision mediump float;
+uniform float u_time;
+uniform vec2 u_res;
+uniform float u_intensity;
+uniform float u_light;
+
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){
+  vec2 i=floor(p),f=fract(p);
+  f=f*f*(3.0-2.0*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
+}
+float fbm(vec2 p){
+  float v=0.0,a=0.5;
+  for(int i=0;i<5;i++){v+=a*noise(p);p*=2.0;a*=0.5;}
+  return v;
+}
+
+void main(){
+  vec2 uv=gl_FragCoord.xy/u_res;
+  vec2 p=uv*5.0;
+  float t=u_time*0.03;
+  float n=fbm(p+vec2(t,t*0.6));
+
+  // Contour lines
+  float contour=abs(fract(n*10.0)-0.5)*2.0;
+  contour=1.0-smoothstep(0.0,0.06,contour);
+
+  vec3 bgDark=vec3(0.051,0.067,0.09);
+  vec3 bgLight=vec3(0.941,0.949,0.961);
+  vec3 bg=mix(bgDark,bgLight,u_light);
+
+  vec3 lineDark=vec3(0.0,0.83,0.67);
+  vec3 lineLight=vec3(0.0,0.56,0.45);
+  vec3 lineColor=mix(lineDark,lineLight,u_light);
+
+  float lineAlpha=contour*mix(0.07,0.05,u_light)*u_intensity;
+  vec3 col=bg+lineColor*lineAlpha;
+
+  // Vignette
+  float vig=1.0-0.15*length((uv-0.5)*1.5);
+  col*=vig;
+
+  gl_FragColor=vec4(col,1.0);
+}`;
+
+  function makeShader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    return s;
+  }
+
+  const prog = gl.createProgram();
+  gl.attachShader(prog, makeShader(gl.VERTEX_SHADER, vsrc));
+  gl.attachShader(prog, makeShader(gl.FRAGMENT_SHADER, fsrc));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+  const aPos = gl.getAttribLocation(prog, 'a_pos');
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+  const uTime = gl.getUniformLocation(prog, 'u_time');
+  const uRes = gl.getUniformLocation(prog, 'u_res');
+  const uInt = gl.getUniformLocation(prog, 'u_intensity');
+  const uLight = gl.getUniformLocation(prog, 'u_light');
+
+  function frame(t) {
+    gl.uniform1f(uTime, t * 0.001);
+    gl.uniform2f(uRes, canvas.width, canvas.height);
+    gl.uniform1f(uInt, intensity);
+    gl.uniform1f(uLight, isLight ? 1.0 : 0.0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+
+<!-- ═══════════════════════════════════════════
+     React Application
+     ═══════════════════════════════════════════ -->
+<script type="text/babel">
+const { useState, useReducer, useEffect, useRef, useCallback, useMemo } = React;
+
+// ═══════════════════════════════════════════
+// DATA — ALL SUBTESTS (verbatim from questions.py)
+// ═══════════════════════════════════════════
+
+const ALL_SUBTESTS = [
+  // ST1 — Raisonnement Matriciel
+  {
+    id: 1, nom: "Raisonnement Matriciel",
+    description: "Chaque item présente une matrice 3×3 avec une case manquante.\nIdentifiez la règle logique et sélectionnez le symbole manquant\nparmi les choix proposés.",
+    temps: 120, chronometre: true, type: "choix_multiple", max_score: 10,
+    items: [
+      { figure: "  ●  |  ○  |  ●  \n ─────┼─────┼─────\n  ○  |  ●  |  ○  \n ─────┼─────┼─────\n  ●  |  ○  |  ?  ", question: "Quel symbole complète la matrice ?", choix: ["A) ●","B) ○","C) ■","D) □"], reponse: "A" },
+      { figure: "  ▲  |  ▲▲  | ▲▲▲ \n ─────┼──────┼──────\n  ■  |  ■■  | ■■■ \n ─────┼──────┼──────\n  ○  |  ○○  |  ?  ", question: "Quel groupe complète la matrice ?", choix: ["A) ○","B) ○○","C) ○○○","D) ○○○○"], reponse: "C" },
+      { figure: "  →  |  ↓  |  ←  \n ─────┼─────┼─────\n  ↓  |  ←  |  ↑  \n ─────┼─────┼─────\n  ←  |  ↑  |  ?  ", question: "Quelle flèche complète la matrice ?", choix: ["A) →","B) ↓","C) ←","D) ↑"], reponse: "A" },
+      { figure: "  ■  |  ▧  |  □  \n ─────┼─────┼─────\n  ▧  |  □  |  ■  \n ─────┼─────┼─────\n  □  |  ■  |  ?  ", question: "Quel symbole complète la matrice ?", choix: ["A) ■","B) ▧","C) □","D) ▪"], reponse: "B" },
+      { figure: "  ●  | ●●  | ●●● \n ─────┼──────┼──────\n ●●  | ●●● |  ●  \n ─────┼──────┼──────\n ●●● |  ●  |  ?  ", question: "Quel groupe complète la matrice ?", choix: ["A) ●","B) ●●","C) ●●●","D) ●●●●"], reponse: "B" },
+      { figure: " ○+  | □+  | △+  \n ─────┼─────┼─────\n ○×  | □×  | △×  \n ─────┼─────┼─────\n ○-  | □-  |  ?  ", question: "Quel élément complète la matrice ?", choix: ["A) ○-","B) □-","C) △-","D) △×"], reponse: "C" },
+      { figure: "   1   |   4   |   9   \n ───────┼───────┼───────\n   4   |   9   |  16   \n ───────┼───────┼───────\n   9   |  16   |   ?   ", question: "Quel nombre complète la matrice ?", choix: ["A) 20","B) 23","C) 25","D) 30"], reponse: "C" },
+      { figure: " →→→  | ↓↓↓  | ←←←  \n ──────┼──────┼──────\n  →→  |  ↓↓  |  ←←  \n ──────┼──────┼──────\n   →  |   ↓  |   ?  ", question: "Quel élément complète la matrice ?", choix: ["A) ←←","B) ←","C) ↓","D) →"], reponse: "B" },
+      { figure: "  ●○   |  ●○●   | ●○●○  \n ───────┼────────┼────────\n  □▲   |  □▲□   | □▲□▲  \n ───────┼────────┼────────\n  ◆▽   |  ◆▽◆   |   ?   ", question: "Quel élément complète la matrice ?", choix: ["A) ◆▽","B) ◆▽◆","C) ◆▽◆▽","D) ▽◆▽◆"], reponse: "C" },
+      { figure: "  A1  |  B2  |  C3  \n ──────┼──────┼──────\n  B3  |  C1  |  A2  \n ──────┼──────┼──────\n  C2  |  A3  |   ?  ", question: "Quel élément complète la matrice ?\n(Les lettres et les chiffres suivent chacun leur propre carré latin.)", choix: ["A) A1","B) B1","C) B2","D) C1"], reponse: "B" },
+    ],
+  },
+  // ST2 — Séquences Logiques Numériques
+  {
+    id: 2, nom: "Séquences Logiques Numériques",
+    description: "Chaque item présente une suite de nombres avec un terme manquant.\nTrouvez la règle et entrez uniquement le nombre manquant.",
+    temps: 60, chronometre: true, type: "numerique", max_score: 8,
+    items: [
+      { question: "2,  4,  6,  8,  ___", reponse: ["10"] },
+      { question: "1,  2,  4,  8,  ___", reponse: ["16"] },
+      { question: "1,  1,  2,  3,  5,  ___", reponse: ["8"] },
+      { question: "100,  90,  81,  73,  66,  ___", reponse: ["60"] },
+      { question: "2,  6,  12,  20,  30,  ___", reponse: ["42"] },
+      { question: "3,  5,  8,  13,  21,  ___", reponse: ["34"] },
+      { question: "1,  4,  9,  16,  25,  ___", reponse: ["36"] },
+      { question: "1,  2,  6,  24,  120,  ___", reponse: ["720"] },
+    ],
+  },
+  // ST3 — Vocabulaire
+  {
+    id: 3, nom: "Vocabulaire",
+    description: "Donnez la définition la plus précise et la plus complète possible\ndu mot présenté.",
+    chronometre: false, type: "texte_libre", max_score: 24,
+    items: [
+      { question: "Définissez le mot : TABLE", keywords_2pts: ["meuble","surface","plateau","repas","pieds","poser"], keywords_1pt: ["objet","plat","manger","bois","cuisin"] },
+      { question: "Définissez le mot : COURAGEUX", keywords_2pts: ["brave","peur","danger","affronter","audacieux"], keywords_1pt: ["fort","hardi","intrépide","vaillant","téméraire"] },
+      { question: "Définissez le mot : RÉSIDENCE", keywords_2pts: ["domicile","habitation","logement","demeure","habiter"], keywords_1pt: ["maison","lieu","vivre","appartement","demeurer"] },
+      { question: "Définissez le mot : ANALOGIE", keywords_2pts: ["ressemblance","comparaison","similitude","rapport","correspondance"], keywords_1pt: ["lien","relation","semblable","parallèle","similaire"] },
+      { question: "Définissez le mot : PRAGMATIQUE", keywords_2pts: ["pratique","concret","efficace","utilitaire","réel"], keywords_1pt: ["réaliste","action","résultat","fonctionnel","applicabl"] },
+      { question: "Définissez le mot : DICHOTOMIE", keywords_2pts: ["division","deux","opposés","dualité","partition"], keywords_1pt: ["séparation","distincts","moitiés","catégories","binaire"] },
+      { question: "Définissez le mot : ALTRUISME", keywords_2pts: ["autrui","désintéressé","générosité","philanthropie","don de soi"], keywords_1pt: ["aider","dévouement","sacrifice","partage","bienveill"] },
+      { question: "Définissez le mot : ÉPHÉMÈRE", keywords_2pts: ["passager","temporaire","fugace","court","transitoire"], keywords_1pt: ["bref","momentané","fugitif","provisoire","fragile"] },
+      { question: "Définissez le mot : SYLLOGISME", keywords_2pts: ["raisonnement","déduction","prémisses","logique","conclusion"], keywords_1pt: ["argument","déductif","formelle","proposition","inférence"] },
+      { question: "Définissez le mot : HÉGÉMONIE", keywords_2pts: ["domination","suprématie","pouvoir","autorité","prédominance"], keywords_1pt: ["supériorité","influence","contrôle","empire","puissance"] },
+      { question: "Définissez le mot : AXIOME", keywords_2pts: ["postulat","évident","vérité","démonstration","proposition"], keywords_1pt: ["principe","base","fondamental","admis","indémontrable"] },
+      { question: "Définissez le mot : MÉTONYMIE", keywords_2pts: ["figure","style","partie","tout","désignation"], keywords_1pt: ["rhétorique","substitution","représentation","symbole","langage"] },
+    ],
+  },
+  // ST4 — Similitudes
+  {
+    id: 4, nom: "Similitudes",
+    description: "Pour chaque paire de concepts, expliquez en quoi ils se ressemblent.\nCherchez la caractéristique commune la plus abstraite et précise.",
+    chronometre: false, type: "texte_libre", max_score: 16,
+    items: [
+      { question: "En quoi un CHIEN et un CHAT se ressemblent-ils ?", keywords_2pts: ["animaux","mammifères","domestiques","quadrupèdes","vertébrés"], keywords_1pt: ["poils","pattes","compagnie","vivants","apprivoisé"] },
+      { question: "En quoi un PIANO et une GUITARE se ressemblent-ils ?", keywords_2pts: ["instruments","musique","sons","cordes","mélodies"], keywords_1pt: ["jouer","notes","harmonie","musical","acoustique"] },
+      { question: "En quoi la COLÈRE et la JOIE se ressemblent-elles ?", keywords_2pts: ["émotions","sentiments","états affectifs","ressentis","psychologiques"], keywords_1pt: ["humeur","éprouver","intérieurs","affects","mentaux"] },
+      { question: "En quoi un DICTIONNAIRE et une ENCYCLOPÉDIE se ressemblent-ils ?", keywords_2pts: ["référence","connaissances","informations","livres","savoirs"], keywords_1pt: ["consulter","définitions","culture","ouvrages","documentation"] },
+      { question: "En quoi une MONTAGNE et un OCÉAN se ressemblent-ils ?", keywords_2pts: ["nature","géographie","immenses","étendus","naturels"], keywords_1pt: ["paysage","grands","planète","reliefs","environnement"] },
+      { question: "En quoi une SCULPTURE et un POÈME se ressemblent-ils ?", keywords_2pts: ["arts","créations","expression","oeuvres","artistiques"], keywords_1pt: ["créer","beauté","culture","humain","imaginaire"] },
+      { question: "En quoi la JUSTICE et la LIBERTÉ se ressemblent-elles ?", keywords_2pts: ["valeurs","droits","fondamentaux","démocratie","principes"], keywords_1pt: ["société","humain","lois","moral","universels"] },
+      { question: "En quoi le TEMPS et l'ESPACE se ressemblent-ils ?", keywords_2pts: ["dimensions","physique","relatif","concepts","fondamentaux"], keywords_1pt: ["infini","univers","mesurer","abstraits","réalité"] },
+    ],
+  },
+  // ST5 — Empan de Chiffres
+  {
+    id: 5, nom: "Mémoire de Travail — Empan de Chiffres",
+    description: "Ce sous-test comporte 3 phases :\n  Phase A : Répétez les chiffres dans le MÊME ordre.\n  Phase B : Répétez les chiffres en ordre INVERSE.\n  Phase C : Répétez les chiffres en ordre CROISSANT.",
+    temps: 15, chronometre: true, type: "chiffres", max_score: 12,
+    phases: [
+      { label: "Phase A — Ordre direct", instruction: "Mémorisez, puis répétez les chiffres dans le MÊME ordre.",
+        series: [
+          { chiffres: "3   7", reponse: "3 7" },
+          { chiffres: "5   2   9", reponse: "5 2 9" },
+          { chiffres: "8   1   4   7", reponse: "8 1 4 7" },
+          { chiffres: "3   6   2   9   4", reponse: "3 6 2 9 4" },
+        ]},
+      { label: "Phase B — Ordre inverse", instruction: "Mémorisez, puis répétez les chiffres en ordre INVERSE (du dernier au premier).",
+        series: [
+          { chiffres: "4   8", reponse: "8 4" },
+          { chiffres: "2   7   5", reponse: "5 7 2" },
+          { chiffres: "9   3   6   1", reponse: "1 6 3 9" },
+          { chiffres: "5   2   8   4   7", reponse: "7 4 8 2 5" },
+        ]},
+      { label: "Phase C — Ordre croissant", instruction: "Mémorisez, puis répétez les chiffres en ordre CROISSANT (du plus petit au plus grand).",
+        series: [
+          { chiffres: "3   1", reponse: "1 3" },
+          { chiffres: "7   2   5", reponse: "2 5 7" },
+          { chiffres: "4   9   2   6", reponse: "2 4 6 9" },
+          { chiffres: "8   3   6   1   7", reponse: "1 3 6 7 8" },
+        ]},
+    ],
+  },
+  // ST6 — Arithmétique Mentale
+  {
+    id: 6, nom: "Arithmétique Mentale",
+    description: "Résolvez chaque problème de tête, sans papier ni calculatrice.\nEntrez uniquement le résultat numérique.",
+    chronometre: true, type: "numerique", max_score: 8,
+    items: [
+      { question: "15 + 27 = ?", reponse: ["42"], temps: 30 },
+      { question: "56 − 18 = ?", reponse: ["38"], temps: 30 },
+      { question: "8 × 7 = ?", reponse: ["56"], temps: 30 },
+      { question: "144 ÷ 12 = ?", reponse: ["12"], temps: 30 },
+      { question: "25 % de 160 = ?", reponse: ["40"], temps: 45 },
+      { question: "J'ai 3 boîtes contenant chacune 12 crayons.\nJe donne 17 crayons au total. Combien m'en reste-t-il ?", reponse: ["19"], temps: 45 },
+      { question: "Un article coûte 80 €, soldé de 35 %. Quel est le nouveau prix (en €) ?", reponse: ["52"], temps: 60 },
+      { question: "Les deux tiers de 90, divisés ensuite par 2, donnent ?", reponse: ["30"], temps: 60 },
+    ],
+  },
+  // ST7 — Connaissances Générales
+  {
+    id: 7, nom: "Connaissances Générales",
+    description: "Répondez le plus précisément possible à chaque question\nde culture générale.",
+    chronometre: false, type: "texte_court", max_score: 10,
+    items: [
+      { question: "Quelle est la capitale de l'Australie ?", reponse: ["canberra"] },
+      { question: "Qui a peint la Joconde ?", reponse: ["léonard de vinci","leonard de vinci","da vinci","leonardo da vinci"] },
+      { question: "Combien le système solaire compte-t-il de planètes ?", reponse: ["8","huit"] },
+      { question: "Quel est le plus long fleuve du monde ?", reponse: ["nil","nile","amazone","amazon"] },
+      { question: "En quelle année l'Organisation des Nations Unies (ONU) a-t-elle été fondée ?", reponse: ["1945"] },
+      { question: "Quel élément chimique a pour symbole chimique « Au » ?", reponse: ["or","aurum","gold"] },
+      { question: "Qui a écrit « Les Misérables » ?", reponse: ["victor hugo","hugo"] },
+      { question: "Quelle est la formule chimique de l'eau ?", reponse: ["h2o"] },
+      { question: "Quel est le plus grand désert du monde (en superficie totale) ?", reponse: ["antarctique","antarctica","sahara"] },
+      { question: "Quel scientifique a formulé la théorie de la relativité générale ?", reponse: ["einstein","albert einstein"] },
+    ],
+  },
+  // ST8 — Compréhension Sociale
+  {
+    id: 8, nom: "Compréhension Sociale et Jugement",
+    description: "Répondez aux questions sur des situations sociales ou des principes.\nExpliquez votre raisonnement de façon aussi complète que possible.",
+    chronometre: false, type: "texte_libre", max_score: 12,
+    items: [
+      { question: "Pourquoi les lois existent-elles dans une société ?", keywords_2pts: ["règles","protection","ordre","justice","vivre ensemble"], keywords_1pt: ["interdire","punir","sécurité","droits","normes"] },
+      { question: "Pourquoi est-il important de tenir ses promesses ?", keywords_2pts: ["confiance","fiabilité","engagement","parole","respect"], keywords_1pt: ["honnêteté","intégrité","relation","croire","décevoir"] },
+      { question: "Si vous trouvez un portefeuille plein d'argent dans la rue,\nque devriez-vous faire et pourquoi ?", keywords_2pts: ["remettre","propriétaire","police","honnêteté","restituer"], keywords_1pt: ["signaler","déposer","valeurs","moral","droit"] },
+      { question: "Pourquoi les bibliothèques publiques existent-elles ?", keywords_2pts: ["accès","savoir","gratuit","partage","culture","connaissances"], keywords_1pt: ["livres","lecture","éducation","public","égalité"] },
+      { question: "Que signifie, selon vous, être un bon citoyen ?", keywords_2pts: ["responsabilités","communauté","participation","droits","devoirs"], keywords_1pt: ["lois","voter","contribuer","respecter","engagé"] },
+      { question: "Pourquoi est-il important de préserver l'environnement ?", keywords_2pts: ["planète","avenir","ressources","générations","écosystème"], keywords_1pt: ["vie","nature","survie","biodiversité","climat"] },
+    ],
+  },
+  // ST9 — Codage Symbolique
+  {
+    id: 9, nom: "Vitesse de Traitement — Codage Symbolique",
+    description: "Une clé d'association lettre → chiffre vous sera présentée.\nDécodez chaque série de lettres en chiffres correspondants.\nEntrez les chiffres séparés par des espaces.",
+    chronometre: true, type: "codage", max_score: 3,
+    cle: "A=4  B=7  C=1  D=9  E=3  F=6  G=2  H=8  I=5",
+    cle_dict: { A:"4",B:"7",C:"1",D:"9",E:"3",F:"6",G:"2",H:"8",I:"5" },
+    series: [
+      { label: "Série 1", sequence: "A  B  C  D", reponse: "4 7 1 9", temps: 45 },
+      { label: "Série 2", sequence: "E  F  G  H  A  B", reponse: "3 6 2 8 4 7", temps: 60 },
+      { label: "Série 3", sequence: "G  E  I  B  C  A  D  F  H", reponse: "2 3 5 7 1 4 9 6 8", temps: 90 },
+    ],
+  },
+  // ST10 — Rotation Mentale
+  {
+    id: 10, nom: "Raisonnement Spatial — Rotation Mentale",
+    description: "Chaque item présente une figure dans une grille 3×3.\nIdentifiez parmi les 4 propositions celle qui représente\nla MÊME figure pivotée de 90° dans le sens des aiguilles d'une montre.",
+    temps: 60, chronometre: true, type: "choix_multiple", max_score: 8,
+    items: [
+      { figure: "  # # .\n  # . .\n  # . .", question: "Laquelle représente cette figure pivotée de 90° dans le sens horaire ?", choix: ["A)  # # #\n    . . #\n    . . .","B)  . . .\n    # . .\n    # # #","C)  . . #\n    . . #\n    . # #","D)  . # #\n    . . #\n    . . #"], reponse: "A" },
+      { figure: "  # # .\n  . # .\n  . # #", question: "Laquelle représente cette figure pivotée de 90° dans le sens horaire ?", choix: ["A)  # # .\n    # # .\n    # . .","B)  . . #\n    # # #\n    # . .","C)  . # #\n    . # .\n    # # .","D)  # # .\n    . # .\n    . # #"], reponse: "B" },
+      { figure: "  # . .\n  # # .\n  # . .", question: "Laquelle représente cette figure pivotée de 90° dans le sens horaire ?", choix: ["A)  . . .\n    . # .\n    # # #","B)  . . #\n    . # #\n    . . #","C)  # # #\n    . # .\n    . . .","D)  # . .\n    # # .\n    # . ."], reponse: "C" },
+      { figure: "  # # .\n  # # .\n  # . .", question: "Laquelle représente cette figure pivotée de 90° dans le sens horaire ?", choix: ["A)  . . .\n    # # .\n    # # #","B)  . . #\n    . # #\n    . # #","C)  # . .\n    # . .\n    # # #","D)  # # #\n    . # #\n    . . ."], reponse: "D" },
+      { figure: "  # . #\n  # . #\n  # # .", question: "Laquelle représente cette figure pivotée de 90° dans le sens horaire ?", choix: ["A)  # # #\n    # . .\n    . # #","B)  # # .\n    . . #\n    # # #","C)  . # #\n    # . #\n    # . #","D)  # . #\n    # . #\n    # # ."], reponse: "A" },
+      { figure: "  # # .\n  . # #\n  . . #", question: "Laquelle représente cette figure pivotée de 90° dans le sens horaire ?", choix: ["A)  . # #\n    # # .\n    # . .","B)  . . #\n    . # #\n    # # .","C)  # . .\n    # # .\n    . # #","D)  # # .\n    . # #\n    . . #"], reponse: "B" },
+      { figure: "  # # #\n  . . #\n  . . #", question: "Laquelle représente cette figure pivotée de 90° dans le sens horaire ?", choix: ["A)  # # #\n    # . .\n    # . .","B)  # . .\n    # . .\n    # # #","C)  . . #\n    . . #\n    # # #","D)  # # #\n    . . #\n    . . #"], reponse: "C" },
+      { figure: "  . # .\n  # # #\n  # . #", question: "Laquelle représente cette figure pivotée de 90° dans le sens horaire ?", choix: ["A)  . # #\n    # # .\n    . # #","B)  # . #\n    # # #\n    . # .","C)  . # .\n    # # #\n    # . #","D)  # # .\n    . # #\n    # # ."], reponse: "D" },
+    ],
+  },
+];
+
+// DEMO SUBTESTS
+const DEMO_SUBTESTS = [
+  { id:1, nom:"Raisonnement Matriciel", description:"Matrice 3×3 — trouvez le symbole manquant.", temps:120, chronometre:true, type:"choix_multiple", max_score:1, items:[{ figure:"  ■  |  □  |  ■  \n ─────┼─────┼─────\n  □  |  ■  |  □  \n ─────┼─────┼─────\n  ■  |  □  |  ?  ", question:"Quel symbole complète la matrice ?", choix:["A) ■","B) □","C) ▲","D) ○"], reponse:"A" }] },
+  { id:2, nom:"Séquences Logiques Numériques", description:"Trouvez le nombre manquant.", temps:60, chronometre:true, type:"numerique", max_score:1, items:[{ question:"Quelle est la suite : 2, 4, 6, ?", reponse:["8"] }] },
+  { id:3, nom:"Vocabulaire", description:"Définissez le mot présenté.", chronometre:false, type:"texte_libre", max_score:2, items:[{ question:"Que signifie le mot « pomme » ?", keywords_2pts:["fruit","arbre","rouge","verte","manger","comestible"], keywords_1pt:["aliment","nourriture","plante","vegetale"] }] },
+  { id:4, nom:"Similitudes", description:"Expliquez en quoi ces deux éléments se ressemblent.", chronometre:false, type:"texte_libre", max_score:2, items:[{ question:"En quoi un chat et un chien sont-ils similaires ?", keywords_2pts:["animal","mammifere","domestique","compagnie"], keywords_1pt:["poils","pattes","quadrupede","vivant","bete"] }] },
+  { id:5, nom:"Mémoire de Travail — Empan de Chiffres", description:"3 phases : ordre direct, inverse, croissant.", temps:15, chronometre:true, type:"chiffres", max_score:3, phases:[
+    { label:"Phase A — Ordre direct", instruction:"Répétez les chiffres dans le MÊME ordre.", series:[{chiffres:"1   2",reponse:"1 2"}] },
+    { label:"Phase B — Ordre inverse", instruction:"Répétez les chiffres en ordre INVERSE.", series:[{chiffres:"3   4",reponse:"4 3"}] },
+    { label:"Phase C — Ordre croissant", instruction:"Répétez les chiffres en ordre CROISSANT.", series:[{chiffres:"5   2",reponse:"2 5"}] },
+  ]},
+  { id:6, nom:"Arithmétique Mentale", description:"Résolvez de tête.", temps:30, chronometre:true, type:"numerique", max_score:1, items:[{ question:"Combien font 3 + 5 ?", reponse:["8"] }] },
+  { id:7, nom:"Connaissances Générales", description:"Répondez brièvement.", chronometre:false, type:"texte_court", max_score:1, items:[{ question:"Quelle est la couleur du ciel par temps clair ?", reponse:["bleu","bleue","azur"] }] },
+  { id:8, nom:"Compréhension Sociale et Jugement", description:"Expliquez votre raisonnement.", chronometre:false, type:"texte_libre", max_score:2, items:[{ question:"Pourquoi faut-il s'arrêter à un feu rouge ?", keywords_2pts:["securite","accident","danger","circulation","loi","regle"], keywords_1pt:["arreter","prudence","signal","code","proteger"] }] },
+  { id:9, nom:"Vitesse de Traitement — Codage Symbolique", description:"Décodez les lettres en chiffres.", chronometre:true, type:"codage", max_score:1, cle:"A=1  B=2  C=3", cle_dict:{A:"1",B:"2",C:"3"}, series:[{ label:"Série d'entraînement", sequence:"A  B  C", reponse:"1 2 3", temps:30 }] },
+  { id:10, nom:"Raisonnement Spatial — Rotation Mentale", description:"Identifiez la rotation de 90° horaire.", temps:60, chronometre:true, type:"choix_multiple", max_score:1, items:[{ figure:"  # . .\n  # # .\n  # . .", question:"Laquelle est une rotation 90° horaire ?", choix:["A)  . . .\n    . # .\n    # # #","B)  . . #\n    . # #\n    . . #","C)  # # #\n    . # .\n    . . .","D)  # . .\n    # # .\n    # . ."], reponse:"C" }] },
+];
+
+// ═══════════════════════════════════════════
+// SCORING ENGINE (exact port from Python)
+// ═══════════════════════════════════════════
+
+function normaliser(texte) {
+  let t = texte.toLowerCase().trim();
+  const r = {'é':'e','è':'e','ê':'e','ë':'e','à':'a','â':'a','ä':'a','ô':'o','ö':'o','ù':'u','û':'u','ü':'u','î':'i','ï':'i','ç':'c'};
+  for (const [a, b] of Object.entries(r)) t = t.split(a).join(b);
+  return t;
+}
+
+function noterChoixMultiple(rep, correcte) {
+  if (!rep) return 0;
+  return rep.trim().toUpperCase() === correcte.toUpperCase() ? 1 : 0;
+}
+
+function noterNumerique(rep, acceptables) {
+  if (!rep) return 0;
+  const r = rep.trim().replace(/ /g,'').replace(/,/g,'.').toLowerCase();
+  return acceptables.some(v => r === v.trim().replace(/ /g,'').replace(/,/g,'.').toLowerCase()) ? 1 : 0;
+}
+
+function noterTexteCourt(rep, acceptables) {
+  if (!rep) return 0;
+  const rn = normaliser(rep);
+  return acceptables.some(v => { const vn = normaliser(v); return vn.includes(rn) || rn.includes(vn); }) ? 1 : 0;
+}
+
+function noterTexteLibre(rep, kw2, kw1) {
+  if (!rep || !rep.trim()) return 0;
+  const rn = normaliser(rep);
+  const s2 = kw2.filter(k => rn.includes(normaliser(k))).length;
+  const s1 = kw1.filter(k => rn.includes(normaliser(k))).length;
+  if (s2 >= 2) return 2;
+  if (s2 >= 1 || s1 >= 2) return 1;
+  return 0;
+}
+
+function noterChiffres(rep, correcte) {
+  if (!rep) return 0;
+  return rep.trim().split(/\s+/).join(' ') === correcte.trim().split(/\s+/).join(' ') ? 1 : 0;
+}
+
+function noterCodage(rep, correcte) {
+  if (!rep) return 0;
+  return rep.trim().split(/\s+/).join(' ') === correcte.trim().split(/\s+/).join(' ') ? 1 : 0;
+}
+
+// ═══════════════════════════════════════════
+// REPORT ENGINE (exact port from Python)
+// ═══════════════════════════════════════════
+
+const MU_REF = 0.58;
+const SIGMA_REF = 0.18;
+
+const DOMAINES = {
+  "Gf — Intelligence fluide": [1, 2],
+  "Gc — Intelligence cristallisée": [3, 4, 7],
+  "Gwm — Mémoire de travail": [5, 6],
+  "Gs — Vitesse de traitement": [9],
+  "Gv — Traitement visuospatial": [10],
+  "Raisonnement pratique / social": [8],
+};
+
+function niveauVerbal(pct) {
+  if (pct >= 0.90) return "Très supérieur";
+  if (pct >= 0.75) return "Supérieur";
+  if (pct >= 0.60) return "Moyen supérieur";
+  if (pct >= 0.45) return "Moyen";
+  if (pct >= 0.30) return "Moyen inférieur";
+  if (pct >= 0.15) return "Inférieur";
+  return "Très inférieur";
+}
+
+function estimerScoreGlobal(resultats) {
+  const ids = Object.keys(resultats).map(Number);
+  const totalObtenu = ids.reduce((s, id) => s + resultats[id].score, 0);
+  const totalMax = ids.reduce((s, id) => s + resultats[id].max, 0);
+  if (totalMax === 0) return { pct:0, pctBrut:0, scoreEstime:100, icBas:90, icHaut:110, totalObtenu:0, totalMax:0 };
+
+  const pctsDomaines = [];
+  for (const dids of Object.values(DOMAINES)) {
+    const scores = dids.filter(id => resultats[id]).map(id => resultats[id]);
+    if (scores.length) {
+      const pctD = scores.reduce((s,r) => s+r.score, 0) / scores.reduce((s,r) => s+r.max, 0);
+      pctsDomaines.push(pctD);
+    }
+  }
+
+  const pct = pctsDomaines.length ? pctsDomaines.reduce((a,b)=>a+b,0) / pctsDomaines.length : totalObtenu / totalMax;
+  const pctBrut = totalObtenu / totalMax;
+  const z = (pct - MU_REF) / SIGMA_REF;
+  let scoreEstime = Math.round(100 + z * 15);
+  scoreEstime = Math.max(55, Math.min(145, scoreEstime));
+  const icBas = Math.max(40, scoreEstime - 10);
+  const icHaut = Math.min(160, scoreEstime + 10);
+
+  return { pct, pctBrut, scoreEstime, icBas, icHaut, totalObtenu, totalMax };
+}
+
+function commentairesQualitatifs(resultats) {
+  const commentaires = [];
+  const domaineScores = {};
+  for (const [dom, ids] of Object.entries(DOMAINES)) {
+    const scores = ids.filter(id => resultats[id]).map(id => resultats[id]);
+    if (scores.length) domaineScores[dom] = scores.reduce((s,r)=>s+r.score,0) / scores.reduce((s,r)=>s+r.max,0);
+  }
+  if (!Object.keys(domaineScores).length) return ["Données insuffisantes."];
+
+  const entries = Object.entries(domaineScores);
+  const maxD = entries.reduce((a,b) => a[1]>b[1]?a:b);
+  const minD = entries.reduce((a,b) => a[1]<b[1]?a:b);
+
+  commentaires.push(`Point fort relatif : ${maxD[0].split('—')[1]?.trim()||maxD[0]} (${(maxD[1]*100).toFixed(0)} % de réussite).`);
+  if (minD[1] < 0.5) commentaires.push(`Point de vigilance : ${minD[0].split('—')[1]?.trim()||minD[0]} (${(minD[1]*100).toFixed(0)} % de réussite). Cette dimension mérite une attention particulière.`);
+
+  // Verbal vs non-verbal
+  const vIds = [3,4,7,8], nvIds = [1,2,10];
+  const vS = vIds.filter(i=>resultats[i]).map(i=>resultats[i]);
+  const nvS = nvIds.filter(i=>resultats[i]).map(i=>resultats[i]);
+  if (vS.length && nvS.length) {
+    const pV = vS.reduce((s,r)=>s+r.score,0)/vS.reduce((s,r)=>s+r.max,0);
+    const pNV = nvS.reduce((s,r)=>s+r.score,0)/nvS.reduce((s,r)=>s+r.max,0);
+    const diff = Math.abs(pV - pNV);
+    if (diff > 0.20) {
+      commentaires.push(pV > pNV
+        ? `Profil verbal > non-verbal (+${(diff*100).toFixed(0)} pts). L'intelligence cristallisée semble prédominer.`
+        : `Profil non-verbal > verbal (+${(diff*100).toFixed(0)} pts). L'intelligence fluide et le raisonnement spatial semblent prédominer.`);
+    } else {
+      commentaires.push("Profil verbal / non-verbal relativement équilibré.");
+    }
+  }
+
+  // Mémoire de travail
+  if (resultats[5] && resultats[6]) {
+    const pMem = (resultats[5].score+resultats[6].score)/(resultats[5].max+resultats[6].max);
+    if (pMem < 0.40) commentaires.push("La mémoire de travail semble constituer un point de fragilité.");
+    else if (pMem >= 0.75) commentaires.push("La mémoire de travail apparaît comme une ressource solide.");
+  }
+
+  return commentaires;
+}
+
+// ═══════════════════════════════════════════
+// REDUCER
+// ═══════════════════════════════════════════
+
+const initialState = {
+  screen: 'intro', // intro | test | report
+  age: '',
+  demoMode: false,
+  theme: 'dark',
+  // Test state
+  currentSubtest: 0,
+  currentItem: 0,
+  currentPhase: 0,       // for ST5 chiffres
+  currentSeries: 0,      // for ST5/ST9
+  consecutiveFailures: 0,
+  results: {},            // { id: { score, max, nom, tempsMoyen } }
+  tempScores: [],         // scores accumulated within current subtest
+  startTime: null,
+  // Sub-screens within test
+  testPhase: 'subtestIntro', // subtestIntro | question | digitShow | digitAnswer | codingIntro
+  // Digit span state
+  digitShowActive: false,
+  // Transition
+  transitioning: false,
+};
+
+function reducer(state, action) {
+  switch (action.type) {
+    case 'SET_AGE': return { ...state, age: action.value };
+    case 'SET_DEMO': return { ...state, demoMode: action.value };
+    case 'TOGGLE_THEME': {
+      const t = state.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+      window.__setShaderLight(t === 'light');
+      return { ...state, theme: t };
+    }
+    case 'START_TEST': return { ...state, screen: 'test', startTime: Date.now(), currentSubtest: 0, testPhase: 'subtestIntro', results: {}, consecutiveFailures: 0 };
+    case 'START_SUBTEST': return { ...state, testPhase: 'question', currentItem: 0, currentPhase: 0, currentSeries: 0, consecutiveFailures: 0, tempScores: [] };
+    case 'START_DIGIT_SHOW': return { ...state, testPhase: 'digitShow', digitShowActive: true };
+    case 'DIGIT_SHOW_DONE': return { ...state, testPhase: 'digitAnswer', digitShowActive: false };
+    case 'START_CODING_INTRO': return { ...state, testPhase: 'codingIntro' };
+    case 'START_CODING': return { ...state, testPhase: 'question', currentSeries: 0 };
+    case 'RECORD_SCORE': {
+      const { score } = action;
+      const newFailures = score === 0 ? state.consecutiveFailures + 1 : 0;
+      return { ...state, consecutiveFailures: newFailures, tempScores: [...state.tempScores, score] };
+    }
+    case 'NEXT_ITEM': return { ...state, currentItem: state.currentItem + 1, testPhase: 'question', transitioning: false };
+    case 'NEXT_SERIES': return { ...state, currentSeries: state.currentSeries + 1, transitioning: false };
+    case 'NEXT_PHASE': return { ...state, currentPhase: state.currentPhase + 1, currentSeries: 0, consecutiveFailures: 0, transitioning: false };
+    case 'NEXT_DIGIT_SERIES': return { ...state, currentSeries: state.currentSeries + 1, testPhase: 'digitShow', digitShowActive: true };
+    case 'NEXT_DIGIT_PHASE': return { ...state, currentPhase: state.currentPhase + 1, currentSeries: 0, consecutiveFailures: 0, testPhase: 'digitShow', digitShowActive: true };
+    case 'FINISH_SUBTEST': {
+      const { subtestId, nom, score, maxScore } = action;
+      if (state.results[subtestId]) return state; // Guard: already finished
+      return {
+        ...state,
+        results: { ...state.results, [subtestId]: { score, max: maxScore, nom, tempsMoyen: 0 } },
+        currentSubtest: state.currentSubtest + 1,
+        testPhase: 'subtestIntro',
+        consecutiveFailures: 0,
+        tempScores: [],
+        transitioning: false,
+      };
+    }
+    case 'FINISH_TEST': return { ...state, screen: 'report' };
+    case 'SET_TRANSITIONING': return { ...state, transitioning: action.value };
+    case 'RESTART': {
+      document.documentElement.removeAttribute('data-theme');
+      window.__setShaderLight(false);
+      return { ...initialState };
+    }
+    default: return state;
+  }
+}
+
+// ═══════════════════════════════════════════
+// COMPONENTS
+// ═══════════════════════════════════════════
+
+// --- Timer Arc ---
+function TimerArc({ total, remaining, size = 56 }) {
+  const r = (size - 6) / 2;
+  const c = Math.PI * 2 * r;
+  const pct = total > 0 ? remaining / total : 1;
+  const offset = c * (1 - pct);
+  const color = pct > 0.5 ? 'var(--accent)' : pct > 0.2 ? 'var(--warning)' : 'var(--danger)';
+
+  // Sync glow intensity with timer
+  useEffect(() => {
+    window.__setShaderIntensity(0.3 + pct * 0.7);
+  }, [pct]);
+
+  return (
+    <div className="timer-container">
+      <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="var(--border)" strokeWidth="4" />
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={color} strokeWidth="4"
+          strokeDasharray={c} strokeDashoffset={offset} strokeLinecap="round"
+          style={{ transition: 'stroke-dashoffset 0.5s linear, stroke 0.3s' }} />
+      </svg>
+      <span className="timer-text" style={{ color }}>{remaining}s</span>
+    </div>
+  );
+}
+
+// --- Progress Bar ---
+function ProgressBar({ subtest, totalSubtests, item, totalItems }) {
+  return (
+    <div className="progress-bar-container">
+      <span className="mono">ST {subtest}/{totalSubtests}</span>
+      <div className="progress-track">
+        <div className="progress-fill" style={{ width: `${(item / totalItems) * 100}%` }} />
+      </div>
+      <span className="mono">{item}/{totalItems}</span>
+    </div>
+  );
+}
+
+// --- Rotation Grid renderer ---
+function RotationGrid({ text, size = 28 }) {
+  // Parse "# # .\n# . .\n# . ." or "A)  # # #\n    . . #\n    . . ."
+  const lines = text.trim().split('\n').map(l => l.replace(/^[A-D]\)\s*/, '').trim());
+  const cells = [];
+  lines.forEach(line => {
+    line.split(/\s+/).forEach(c => cells.push(c === '#'));
+  });
+  while (cells.length < 9) cells.push(false);
+
+  return (
+    <div className="rotation-grid">
+      {cells.slice(0, 9).map((filled, i) => (
+        <div key={i} className={`rotation-cell ${filled ? 'filled' : 'empty'}`} />
+      ))}
+    </div>
+  );
+}
+
+// --- SVG Symbol Rendering ---
+const SHAPE_CHARS = new Set('\u25CF\u25CB\u25A0\u25A1\u25A7\u25B2\u25B3\u25BD\u25C6\u25AA');
+const ARROW_CHARS = new Set('\u2192\u2190\u2191\u2193');
+const OP_CHARS = new Set('+\u00D7-');
+
+function parseFigure(text) {
+  return text.split('\n')
+    .filter(l => !l.match(/[\u2500\u253C\u2550]/))
+    .map(line => line.split('|').map(cell => cell.trim()));
+}
+
+function parseCellTokens(text) {
+  text = text.trim();
+  if (!text) return [];
+  if (text === '?') return [{ type: 'question' }];
+  if (/^\d+$/.test(text)) return [{ type: 'number', value: text }];
+  if (/^[A-Z]\d$/.test(text)) return [{ type: 'text', value: text }];
+  const tokens = [];
+  for (const ch of text) {
+    if (SHAPE_CHARS.has(ch)) tokens.push({ type: 'shape', ch });
+    else if (ARROW_CHARS.has(ch)) tokens.push({ type: 'arrow', ch });
+    else if (OP_CHARS.has(ch)) tokens.push({ type: 'op', ch });
+  }
+  return tokens.length ? tokens : [{ type: 'text', value: text }];
+}
+
+// Filled shapes = bright with depth, outlined = accent stroke
+function SVGShape({ ch, x, y, r, mode }) {
+  const sq = r * 0.9;
+  const filled = '\u25CF\u25A0\u25B2\u25C6\u25AA'.includes(ch);
+  const fill = mode === 'grid'
+    ? (filled ? 'url(#shapeFill)' : 'rgba(0,212,170,0.06)')
+    : (filled ? 'currentColor' : 'none');
+  const stroke = mode === 'grid'
+    ? (filled ? 'rgba(255,255,255,0.15)' : 'var(--accent)')
+    : (filled ? 'none' : 'currentColor');
+  const sw = filled ? (mode === 'grid' ? 1 : 0) : 2.5;
+  const filt = mode === 'grid' && filled ? 'url(#shapeShadow)' : undefined;
+  switch (ch) {
+    case '\u25CF': return <circle cx={x} cy={y} r={r} fill={fill} stroke={stroke} strokeWidth={sw} filter={filt} />;
+    case '\u25CB': return <circle cx={x} cy={y} r={r} fill={fill} stroke={stroke} strokeWidth={sw} />;
+    case '\u25A0': return <rect x={x-sq} y={y-sq} width={sq*2} height={sq*2} rx={3} fill={fill} stroke={stroke} strokeWidth={sw} filter={filt} />;
+    case '\u25A1': return <rect x={x-sq} y={y-sq} width={sq*2} height={sq*2} rx={3} fill={fill} stroke={stroke} strokeWidth={sw} />;
+    case '\u25A7': return <g>
+      <rect x={x-sq} y={y-sq} width={sq*2} height={sq*2} rx={3}
+        fill={mode==='grid'?'url(#hatch)':'currentColor'} opacity={mode==='grid'?1:0.4} />
+      <rect x={x-sq} y={y-sq} width={sq*2} height={sq*2} rx={3}
+        fill="none" stroke={mode==='grid'?'var(--text-dim)':'currentColor'} strokeWidth={2} />
+    </g>;
+    case '\u25B2': return <polygon points={`${x},${y-r} ${x-r*0.95},${y+r*0.65} ${x+r*0.95},${y+r*0.65}`}
+      fill={fill} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" filter={filt} />;
+    case '\u25B3': return <polygon points={`${x},${y-r} ${x-r*0.95},${y+r*0.65} ${x+r*0.95},${y+r*0.65}`}
+      fill={fill} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />;
+    case '\u25BD': return <polygon points={`${x},${y+r} ${x-r*0.95},${y-r*0.65} ${x+r*0.95},${y-r*0.65}`}
+      fill={fill} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />;
+    case '\u25C6': return <polygon points={`${x},${y-r} ${x+r},${y} ${x},${y+r} ${x-r},${y}`}
+      fill={fill} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" filter={filt} />;
+    case '\u25AA': return <rect x={x-sq*0.5} y={y-sq*0.5} width={sq} height={sq} rx={2} fill={fill} filter={filt} />;
+    default: return null;
+  }
+}
+
+function SVGArrow({ ch, x, y, size, mode }) {
+  const len = size * 0.34;
+  const head = size * 0.17;
+  let angle = ch==='\u2192'?0:ch==='\u2193'?90:ch==='\u2190'?180:270;
+  const rad = angle * Math.PI / 180;
+  const dx = Math.cos(rad), dy = Math.sin(rad);
+  const px = -dy, py = dx;
+  const x1 = x-dx*len, y1 = y-dy*len, x2 = x+dx*len, y2 = y+dy*len;
+  const c = mode==='grid'?'var(--text)':'currentColor';
+  return <g>
+    <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={c} strokeWidth={3} strokeLinecap="round" />
+    <polygon points={`${x2+dx*3},${y2+dy*3} ${x2-dx*head*1.5+px*head},${y2-dy*head*1.5+py*head} ${x2-dx*head*1.5-px*head},${y2-dy*head*1.5-py*head}`}
+      fill={c} strokeLinejoin="round" />
+  </g>;
+}
+
+function SVGToken({ token, x, y, size, mode }) {
+  const accent = 'var(--accent)';
+  const color = mode==='grid'?'var(--text)':'currentColor';
+  switch (token.type) {
+    case 'question':
+      return <text x={x} y={y+size*0.14} textAnchor="middle" fontSize={size*0.55}
+        fill={accent} fontWeight="700" fontFamily="var(--font-mono)"
+        filter={mode==='grid'?'url(#qGlow)':undefined}>?</text>;
+    case 'number':
+      return <text x={x} y={y+size*0.14} textAnchor="middle" fontSize={size*0.44}
+        fill={color} fontWeight="600" fontFamily="var(--font-mono)">{token.value}</text>;
+    case 'text':
+      return <text x={x} y={y+size*0.14} textAnchor="middle" fontSize={size*0.4}
+        fill={color} fontWeight="500" fontFamily="var(--font-mono)">{token.value}</text>;
+    case 'shape':
+      return <SVGShape ch={token.ch} x={x} y={y} r={size*0.36} mode={mode} />;
+    case 'arrow':
+      return <SVGArrow ch={token.ch} x={x} y={y} size={size} mode={mode} />;
+    case 'op':
+      return <text x={x} y={y+size*0.14} textAnchor="middle" fontSize={size*0.4}
+        fill={accent} fontWeight="700" fontFamily="var(--font-mono)">{token.ch}</text>;
+    default: return null;
+  }
+}
+
+function CellContent({ tokens, cx, cy, cellSize, mode }) {
+  if (!tokens.length) return null;
+  if (tokens.length === 1) {
+    return <SVGToken token={tokens[0]} x={cx} y={cy} size={cellSize} mode={mode} />;
+  }
+  const totalW = cellSize * 0.9;
+  const step = totalW / tokens.length;
+  const startX = cx - totalW/2 + step/2;
+  const tokenSize = Math.min(cellSize * 0.7, step * 1.15);
+  return <g>
+    {tokens.map((token, i) => (
+      <SVGToken key={i} token={token} x={startX+i*step} y={cy} size={tokenSize} mode={mode} />
+    ))}
+  </g>;
+}
+
+function MatrixGrid({ figure }) {
+  const grid = parseFigure(figure);
+  const rows = grid.length;
+  const cols = grid[0]?.length || 3;
+  const cell = 92;
+  const gap = 5;
+  const pad = 14;
+  const w = cols*cell + (cols-1)*gap + pad*2;
+  const h = rows*cell + (rows-1)*gap + pad*2;
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} className="matrix-svg" style={{ width: Math.min(w, 380) }}>
+      <defs>
+        <linearGradient id="shapeFill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="var(--text)" stopOpacity="1" />
+          <stop offset="100%" stopColor="var(--text)" stopOpacity="0.6" />
+        </linearGradient>
+        <filter id="shapeShadow" x="-15%" y="-10%" width="130%" height="140%">
+          <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#000" floodOpacity="0.35" />
+        </filter>
+        <filter id="qGlow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur"/>
+          <feFlood floodColor="var(--accent)" floodOpacity="0.6" result="color"/>
+          <feComposite in="color" in2="blur" operator="in" result="glow"/>
+          <feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <pattern id="hatch" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="7" stroke="var(--text)" strokeWidth="1.5" opacity="0.45" />
+        </pattern>
+      </defs>
+      {/* Panel background */}
+      <rect width={w} height={h} rx={10} fill="var(--bg)" fillOpacity="0.6"
+        stroke="rgba(255,255,255,0.04)" strokeWidth={1} />
+      {/* Cell tiles */}
+      {grid.map((row, ri) => row.map((ct, ci) => {
+        const cx = pad + ci*(cell+gap);
+        const cy = pad + ri*(cell+gap);
+        const isQ = ct.trim() === '?';
+        return <rect key={`bg${ri}-${ci}`} x={cx} y={cy} width={cell} height={cell} rx={8}
+          fill={isQ ? 'rgba(0,212,170,0.1)' : 'rgba(255,255,255,0.025)'}
+          stroke={isQ ? 'var(--accent)' : 'rgba(255,255,255,0.05)'}
+          strokeWidth={isQ ? 1.5 : 0.5}
+          strokeDasharray={isQ ? '6 4' : 'none'}
+          style={isQ ? {animation:'qPulse 2.5s ease-in-out infinite'} : undefined} />;
+      }))}
+      {/* Shapes */}
+      {grid.map((row, ri) => row.map((ct, ci) => {
+        const cx = pad + ci*(cell+gap) + cell/2;
+        const cy = pad + ri*(cell+gap) + cell/2;
+        return <CellContent key={`c${ri}-${ci}`} tokens={parseCellTokens(ct)}
+          cx={cx} cy={cy} cellSize={cell} mode="grid" />;
+      }))}
+    </svg>
+  );
+}
+
+function InlineSymbols({ text }) {
+  const tokens = parseCellTokens(text);
+  if (!tokens.length || tokens.every(t => t.type==='number' || t.type==='text')) {
+    return <span style={{fontFamily:'var(--font-mono)',fontWeight:500}}>{text}</span>;
+  }
+  const step = 34;
+  const w = tokens.length * step + 12;
+  return (
+    <svg viewBox={`0 0 ${w} 40`} width={w} height={40} style={{verticalAlign:'middle'}}>
+      {tokens.map((token, i) => (
+        <SVGToken key={i} token={token} x={6+i*step+step/2} y={20} size={30} mode="inline" />
+      ))}
+    </svg>
+  );
+}
+
+// --- Question Views ---
+function MatrixQuestion({ item, onAnswer }) {
+  const isRotation = item.figure && item.figure.includes('#');
+  const isMatrix = item.figure && !isRotation;
+  const parseChoice = (c) => {
+    const m = c.match(/^([A-D])\)\s*(.*)/s);
+    return m ? { letter: m[1], content: m[2].trim() } : { letter: c[0], content: c };
+  };
+  return (
+    <div className="fade-in">
+      {isMatrix && <MatrixGrid figure={item.figure} />}
+      {isRotation && (
+        <div style={{ textAlign: 'center', margin: '20px 0' }}>
+          <div className="small dim mb-8">Figure de reference :</div>
+          <RotationGrid text={item.figure} />
+        </div>
+      )}
+      <p style={{ marginBottom: 4, marginTop: isMatrix ? 8 : 0 }}>
+        {item.question.split('\n').map((l, i) => <span key={i}>{l}{i < item.question.split('\n').length-1 && <br/>}</span>)}
+      </p>
+      <div className="mt-20">
+        {item.choix.map((c, i) => {
+          const { letter, content } = parseChoice(c);
+          const isGrid = c.includes('#') || c.includes('.');
+          const hasSymbols = !isGrid && [...content].some(ch => SHAPE_CHARS.has(ch) || ARROW_CHARS.has(ch));
+          return (
+            <button key={i} className="btn btn-choice" onClick={() => onAnswer(letter)}>
+              <span style={{
+                fontFamily:'var(--font-mono)', fontWeight:700, fontSize:'0.85rem',
+                color:'var(--accent)', minWidth:28, flexShrink:0
+              }}>{letter})</span>
+              {isGrid ? <RotationGrid text={c} /> :
+               hasSymbols ? <InlineSymbols text={content} /> :
+               <span>{content}</span>}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function NumericQuestion({ item, onAnswer }) {
+  const [val, setVal] = useState('');
+  const inputRef = useRef(null);
+  useEffect(() => { inputRef.current?.focus(); }, []);
+  const submit = () => { if (val.trim()) onAnswer(val); };
+  return (
+    <div className="fade-in">
+      {item.question.split('\n').map((l, i) => <p key={i} style={{ marginBottom: 4 }}>{l}</p>)}
+      <div className="mt-16 gap-row">
+        <input ref={inputRef} type="text" inputMode="numeric" value={val} onChange={e => setVal(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && submit()} placeholder="Votre réponse" style={{ maxWidth: 200 }} />
+        <button className="btn btn-primary" onClick={submit}>Valider</button>
+      </div>
+    </div>
+  );
+}
+
+function FreeTextQuestion({ item, onAnswer }) {
+  const [val, setVal] = useState('');
+  const ref = useRef(null);
+  useEffect(() => { ref.current?.focus(); }, []);
+  return (
+    <div className="fade-in">
+      {item.question.split('\n').map((l, i) => <p key={i} style={{ marginBottom: 4 }}>{l}</p>)}
+      <textarea ref={ref} className="mt-16" value={val} onChange={e => setVal(e.target.value)} placeholder="Votre réponse..." rows={3} />
+      <button className="btn btn-primary mt-12" onClick={() => { if (val.trim()) onAnswer(val); }}>Valider</button>
+    </div>
+  );
+}
+
+function ShortTextQuestion({ item, onAnswer }) {
+  const [val, setVal] = useState('');
+  const ref = useRef(null);
+  useEffect(() => { ref.current?.focus(); }, []);
+  const submit = () => { if (val.trim()) onAnswer(val); };
+  return (
+    <div className="fade-in">
+      {item.question.split('\n').map((l, i) => <p key={i} style={{ marginBottom: 4 }}>{l}</p>)}
+      <div className="mt-16 gap-row">
+        <input ref={ref} type="text" value={val} onChange={e => setVal(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && submit()} placeholder="Votre réponse" />
+        <button className="btn btn-primary" onClick={submit}>Valider</button>
+      </div>
+    </div>
+  );
+}
+
+function DigitSpanShow({ digits, onDone }) {
+  useEffect(() => {
+    const t = setTimeout(onDone, 3000);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div className="fade-in" style={{ textAlign: 'center' }}>
+      <p className="dim mb-16">Mémorisez les chiffres...</p>
+      <div className="digit-show">{digits}</div>
+      <p className="dim mt-16 small">Les chiffres disparaîtront dans 3 secondes</p>
+    </div>
+  );
+}
+
+function DigitSpanAnswer({ instruction, onAnswer }) {
+  const [val, setVal] = useState('');
+  const ref = useRef(null);
+  useEffect(() => { ref.current?.focus(); }, []);
+  const submit = () => { if (val.trim()) onAnswer(val); };
+  return (
+    <div className="fade-in">
+      <p className="mb-12">{instruction}</p>
+      <div className="gap-row">
+        <input ref={ref} type="text" value={val} onChange={e => setVal(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && submit()} placeholder="Chiffres séparés par des espaces" />
+        <button className="btn btn-primary" onClick={submit}>Valider</button>
+      </div>
+    </div>
+  );
+}
+
+function CodingQuestion({ cle, sequence, onAnswer }) {
+  const [val, setVal] = useState('');
+  const ref = useRef(null);
+  useEffect(() => { ref.current?.focus(); }, []);
+  const submit = () => { if (val.trim()) onAnswer(val); };
+  return (
+    <div className="fade-in">
+      <div className="coding-key">CLÉ : {cle}</div>
+      <p className="mb-12">Décodez la séquence :</p>
+      <div className="figure-display" style={{ fontSize: '1.3rem', letterSpacing: 4 }}>{sequence}</div>
+      <div className="gap-row mt-16">
+        <input ref={ref} type="text" value={val} onChange={e => setVal(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && submit()} placeholder="Chiffres séparés par des espaces" />
+        <button className="btn btn-primary" onClick={submit}>Valider</button>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════
+// SCREENS
+// ═══════════════════════════════════════════
+
+function IntroScreen({ state, dispatch }) {
+  const subtests = state.demoMode ? DEMO_SUBTESTS : ALL_SUBTESTS;
+  const canStart = state.age && parseInt(state.age) >= 18 && parseInt(state.age) <= 90;
+  return (
+    <div className="card fade-in">
+      <h1>Simulateur d'Évaluation Cognitive</h1>
+      <p className="dim small">Version éducative — Administration en français</p>
+
+      <hr className="section-divider" />
+
+      <p>Cette session comprend <strong>10 sous-tests</strong> couvrant différentes facettes de vos capacités cognitives :</p>
+      <ul className="subtest-list mt-8 mb-16">
+        {ALL_SUBTESTS.map((st, i) => (
+          <li key={st.id}><span className="num">{i+1}.</span> {st.nom}</li>
+        ))}
+      </ul>
+
+      <hr className="section-divider" />
+
+      <h3>Règles</h3>
+      <ul style={{ paddingLeft: 20, fontSize: '0.9rem', marginBottom: 16 }}>
+        <li>Une seule question à la fois</li>
+        <li>Certaines questions ont un temps limite</li>
+        <li>Après 3 échecs consécutifs, passage au sous-test suivant</li>
+      </ul>
+
+      <hr className="section-divider" />
+
+      <div className="mb-16">
+        <label className="small dim">Votre âge (18–90 ans)</label>
+        <input type="number" min="18" max="90" value={state.age}
+          onChange={e => dispatch({ type: 'SET_AGE', value: e.target.value })}
+          style={{ maxWidth: 120, marginTop: 4 }} />
+      </div>
+
+      <div className="toggle-row mb-16">
+        <div className={`toggle-switch ${state.demoMode ? 'active' : ''}`}
+          onClick={() => dispatch({ type: 'SET_DEMO', value: !state.demoMode })} />
+        <span className="small">Mode démonstration (questions fictives)</span>
+      </div>
+
+      <button className="btn btn-primary" disabled={!canStart}
+        onClick={() => canStart && dispatch({ type: 'START_TEST' })}
+        style={{ opacity: canStart ? 1 : 0.4, width: '100%' }}>
+        Commencer l'évaluation
+      </button>
+
+      <div className="disclaimer mt-16">
+        <strong>Avertissement :</strong> Cette évaluation est une simulation ludique et éducative.
+        Elle ne remplace pas une évaluation neuropsychologique par un professionnel qualifié.
+      </div>
+    </div>
+  );
+}
+
+// --- Test Runner ---
+function TestRunner({ state, dispatch }) {
+  const subtests = state.demoMode ? DEMO_SUBTESTS : ALL_SUBTESTS;
+  const timerRef = useRef(null);
+  const [timeLeft, setTimeLeft] = useState(0);
+  const [timerTotal, setTimerTotal] = useState(0);
+
+  // Current subtest
+  const st = subtests[state.currentSubtest];
+  if (!st) {
+    // All subtests done
+    if (state.screen === 'test') dispatch({ type: 'FINISH_TEST' });
+    return null;
+  }
+
+  const startTimer = useCallback((seconds) => {
+    clearInterval(timerRef.current);
+    setTimeLeft(seconds);
+    setTimerTotal(seconds);
+    timerRef.current = setInterval(() => {
+      setTimeLeft(prev => {
+        if (prev <= 1) { clearInterval(timerRef.current); return 0; }
+        return prev - 1;
+      });
+    }, 1000);
+  }, []);
+
+  const stopTimer = useCallback(() => {
+    clearInterval(timerRef.current);
+  }, []);
+
+  useEffect(() => () => clearInterval(timerRef.current), []);
+
+  // Score a response and advance
+  const handleAnswer = useCallback((response, st, itemData, timeExpired = false) => {
+    stopTimer();
+    let score = 0;
+    if (!timeExpired && response) {
+      switch (st.type) {
+        case 'choix_multiple': score = noterChoixMultiple(response, itemData.reponse); break;
+        case 'numerique': score = noterNumerique(response, itemData.reponse); break;
+        case 'texte_court': score = noterTexteCourt(response, itemData.reponse); break;
+        case 'texte_libre': score = noterTexteLibre(response, itemData.keywords_2pts||[], itemData.keywords_1pt||[]); break;
+        case 'chiffres': score = noterChiffres(response, itemData.reponse); break;
+        case 'codage': score = noterCodage(response, itemData.reponse); break;
+      }
+    }
+    dispatch({ type: 'RECORD_SCORE', score });
+    return score;
+  }, [stopTimer, dispatch]);
+
+  // --- Subtest Intro ---
+  if (state.testPhase === 'subtestIntro') {
+    return (
+      <div className="card fade-in">
+        <ProgressBar subtest={state.currentSubtest + 1} totalSubtests={subtests.length}
+          item={0} totalItems={st.items?.length || st.phases?.reduce((s,p)=>s+p.series.length,0) || st.series?.length || 0} />
+        <h2>Sous-test {st.id}/10</h2>
+        <h1 style={{ fontSize: '1.4rem' }}>{st.nom}</h1>
+        <div className="mt-12" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6, fontSize: '0.95rem' }}>{st.description}</div>
+        {st.chronometre && <p className="dim small mt-12">Temps limité par question</p>}
+        {!st.chronometre && <p className="dim small mt-12">Prenez tout le temps nécessaire</p>}
+        <button className="btn btn-primary mt-20" style={{ width: '100%' }}
+          onClick={() => {
+            if (st.type === 'chiffres') {
+              dispatch({ type: 'START_SUBTEST' });
+              dispatch({ type: 'START_DIGIT_SHOW' });
+            } else if (st.type === 'codage') {
+              dispatch({ type: 'START_SUBTEST' });
+              dispatch({ type: 'START_CODING_INTRO' });
+            } else {
+              dispatch({ type: 'START_SUBTEST' });
+              const temps = st.items[0]?.temps || st.temps || 30;
+              if (st.chronometre) startTimer(temps);
+            }
+          }}>
+          Commencer
+        </button>
+      </div>
+    );
+  }
+
+  // --- Coding Intro ---
+  if (state.testPhase === 'codingIntro') {
+    return (
+      <div className="card fade-in">
+        <h2>Codage Symbolique</h2>
+        <p className="mb-12">Mémorisez cette clé d'association :</p>
+        <div className="coding-key" style={{ fontSize: '1.2rem' }}>{st.cle}</div>
+        <button className="btn btn-primary mt-20" style={{ width: '100%' }}
+          onClick={() => {
+            dispatch({ type: 'START_CODING' });
+            startTimer(st.series[0].temps);
+          }}>
+          Commencer le codage
+        </button>
+      </div>
+    );
+  }
+
+  // --- Digit Span ---
+  if (st.type === 'chiffres') {
+    const phase = st.phases[state.currentPhase];
+    if (!phase) {
+      // All phases done — finish subtest
+      const totalScore = state.tempScores.reduce((a,b)=>a+b, 0);
+      setTimeout(() => dispatch({ type: 'FINISH_SUBTEST', subtestId: st.id, nom: st.nom, score: totalScore, maxScore: st.max_score }), 0);
+      return null;
+    }
+    const serie = phase.series[state.currentSeries];
+    if (!serie) {
+      // Phase done — go next phase
+      if (state.currentPhase + 1 < st.phases.length) {
+        setTimeout(() => dispatch({ type: 'NEXT_DIGIT_PHASE' }), 0);
+      } else {
+        const totalScore = state.tempScores.reduce((a,b)=>a+b, 0);
+        setTimeout(() => dispatch({ type: 'FINISH_SUBTEST', subtestId: st.id, nom: st.nom, score: totalScore, maxScore: st.max_score }), 0);
+      }
+      return null;
+    }
+
+    if (state.testPhase === 'digitShow') {
+      return (
+        <div className="card fade-in">
+          <ProgressBar subtest={state.currentSubtest + 1} totalSubtests={subtests.length}
+            item={state.currentSeries + 1} totalItems={phase.series.length} />
+          <h3>{phase.label} — Série {state.currentSeries + 1}/{phase.series.length}</h3>
+          <DigitSpanShow digits={serie.chiffres.replace(/\s+/g, '  ')} onDone={() => {
+            dispatch({ type: 'DIGIT_SHOW_DONE' });
+            startTimer(st.temps);
+          }} />
+        </div>
+      );
+    }
+
+    if (state.testPhase === 'digitAnswer') {
+      // Timer expired check
+      if (timeLeft === 0 && timerTotal > 0) {
+        stopTimer();
+        dispatch({ type: 'RECORD_SCORE', score: 0 });
+        const newFails = state.consecutiveFailures + 1;
+        if (newFails >= 3 || state.currentSeries + 1 >= phase.series.length) {
+          if (state.currentPhase + 1 < st.phases.length) {
+            setTimeout(() => dispatch({ type: 'NEXT_DIGIT_PHASE' }), 500);
+          } else {
+            const totalScore = [...state.tempScores, 0].reduce((a,b)=>a+b, 0);
+            setTimeout(() => dispatch({ type: 'FINISH_SUBTEST', subtestId: st.id, nom: st.nom, score: totalScore, maxScore: st.max_score }), 500);
+          }
+        } else {
+          setTimeout(() => dispatch({ type: 'NEXT_DIGIT_SERIES' }), 500);
+        }
+        return <div className="card fade-in"><p>Temps écoulé !</p></div>;
+      }
+
+      return (
+        <div className="card fade-in">
+          <ProgressBar subtest={state.currentSubtest + 1} totalSubtests={subtests.length}
+            item={state.currentSeries + 1} totalItems={phase.series.length} />
+          <TimerArc total={timerTotal} remaining={timeLeft} />
+          <h3>{phase.label}</h3>
+          <DigitSpanAnswer instruction={phase.instruction} onAnswer={(rep) => {
+            const score = handleAnswer(rep, st, serie);
+            const newFails = score === 0 ? state.consecutiveFailures + 1 : 0;
+            if (newFails >= 3) {
+              if (state.currentPhase + 1 < st.phases.length) {
+                setTimeout(() => dispatch({ type: 'NEXT_DIGIT_PHASE' }), 300);
+              } else {
+                const totalScore = [...state.tempScores, score].reduce((a,b)=>a+b, 0);
+                setTimeout(() => dispatch({ type: 'FINISH_SUBTEST', subtestId: st.id, nom: st.nom, score: totalScore, maxScore: st.max_score }), 300);
+              }
+            } else if (state.currentSeries + 1 >= phase.series.length) {
+              if (state.currentPhase + 1 < st.phases.length) {
+                setTimeout(() => dispatch({ type: 'NEXT_DIGIT_PHASE' }), 300);
+              } else {
+                const totalScore = [...state.tempScores, score].reduce((a,b)=>a+b, 0);
+                setTimeout(() => dispatch({ type: 'FINISH_SUBTEST', subtestId: st.id, nom: st.nom, score: totalScore, maxScore: st.max_score }), 300);
+              }
+            } else {
+              setTimeout(() => dispatch({ type: 'NEXT_DIGIT_SERIES' }), 300);
+            }
+          }} />
+        </div>
+      );
+    }
+  }
+
+  // --- Coding ---
+  if (st.type === 'codage' && state.testPhase === 'question') {
+    const serie = st.series[state.currentSeries];
+    if (!serie) {
+      const totalScore = state.tempScores.reduce((a,b)=>a+b, 0);
+      setTimeout(() => dispatch({ type: 'FINISH_SUBTEST', subtestId: st.id, nom: st.nom, score: totalScore, maxScore: st.max_score }), 0);
+      return null;
+    }
+
+    if (timeLeft === 0 && timerTotal > 0) {
+      stopTimer();
+      dispatch({ type: 'RECORD_SCORE', score: 0 });
+      if (state.currentSeries + 1 >= st.series.length) {
+        const totalScore = [...state.tempScores, 0].reduce((a,b)=>a+b, 0);
+        setTimeout(() => dispatch({ type: 'FINISH_SUBTEST', subtestId: st.id, nom: st.nom, score: totalScore, maxScore: st.max_score }), 500);
+      } else {
+        setTimeout(() => {
+          dispatch({ type: 'NEXT_SERIES' });
+          startTimer(st.series[state.currentSeries + 1].temps);
+        }, 500);
+      }
+      return <div className="card fade-in"><p>Temps écoulé !</p></div>;
+    }
+
+    return (
+      <div className="card fade-in">
+        <ProgressBar subtest={state.currentSubtest + 1} totalSubtests={subtests.length}
+          item={state.currentSeries + 1} totalItems={st.series.length} />
+        <TimerArc total={timerTotal} remaining={timeLeft} />
+        <h3>{serie.label}</h3>
+        <CodingQuestion cle={st.cle} sequence={serie.sequence} onAnswer={(rep) => {
+          const score = handleAnswer(rep, st, serie);
+          if (state.currentSeries + 1 >= st.series.length) {
+            const totalScore = [...state.tempScores, score].reduce((a,b)=>a+b, 0);
+            setTimeout(() => dispatch({ type: 'FINISH_SUBTEST', subtestId: st.id, nom: st.nom, score: totalScore, maxScore: st.max_score }), 300);
+          } else {
+            setTimeout(() => {
+              dispatch({ type: 'NEXT_SERIES' });
+              startTimer(st.series[state.currentSeries + 1].temps);
+            }, 300);
+          }
+        }} />
+      </div>
+    );
+  }
+
+  // --- Standard items (choix_multiple, numerique, texte_libre, texte_court) ---
+  if (state.testPhase === 'question' && st.items) {
+    const item = st.items[state.currentItem];
+    if (!item) {
+      const totalScore = state.tempScores.reduce((a,b)=>a+b, 0);
+      setTimeout(() => dispatch({ type: 'FINISH_SUBTEST', subtestId: st.id, nom: st.nom, score: totalScore, maxScore: st.max_score }), 0);
+      return null;
+    }
+
+    // Stop rule: 3 consecutive failures
+    if (state.consecutiveFailures >= 3) {
+      const totalScore = state.tempScores.reduce((a,b)=>a+b, 0);
+      setTimeout(() => dispatch({ type: 'FINISH_SUBTEST', subtestId: st.id, nom: st.nom, score: totalScore, maxScore: st.max_score }), 0);
+      return null;
+    }
+
+    // Timer expired
+    if (st.chronometre && timeLeft === 0 && timerTotal > 0) {
+      stopTimer();
+      dispatch({ type: 'RECORD_SCORE', score: 0 });
+      if (state.consecutiveFailures + 1 >= 3 || state.currentItem + 1 >= st.items.length) {
+        const totalScore = [...state.tempScores, 0].reduce((a,b)=>a+b, 0);
+        setTimeout(() => dispatch({ type: 'FINISH_SUBTEST', subtestId: st.id, nom: st.nom, score: totalScore, maxScore: st.max_score }), 500);
+      } else {
+        setTimeout(() => {
+          dispatch({ type: 'NEXT_ITEM' });
+          const nextItem = st.items[state.currentItem + 1];
+          const temps = nextItem?.temps || st.temps || 30;
+          startTimer(temps);
+        }, 500);
+      }
+      return <div className="card fade-in"><p style={{ color: 'var(--warning)' }}>Temps écoulé !</p></div>;
+    }
+
+    const onAnswer = (rep) => {
+      const score = handleAnswer(rep, st, item);
+      const newFails = score === 0 ? state.consecutiveFailures + 1 : 0;
+      if (newFails >= 3 || state.currentItem + 1 >= st.items.length) {
+        const totalScore = [...state.tempScores, score].reduce((a,b)=>a+b, 0);
+        setTimeout(() => dispatch({ type: 'FINISH_SUBTEST', subtestId: st.id, nom: st.nom, score: totalScore, maxScore: st.max_score }), 300);
+      } else {
+        setTimeout(() => {
+          dispatch({ type: 'NEXT_ITEM' });
+          const nextItem = st.items[state.currentItem + 1];
+          if (st.chronometre) {
+            const temps = nextItem?.temps || st.temps || 30;
+            startTimer(temps);
+          }
+        }, 300);
+      }
+    };
+
+    const QuestionComponent = {
+      choix_multiple: MatrixQuestion,
+      numerique: NumericQuestion,
+      texte_libre: FreeTextQuestion,
+      texte_court: ShortTextQuestion,
+    }[st.type];
+
+    return (
+      <div className="card fade-in" key={`${st.id}-${state.currentItem}`}>
+        <ProgressBar subtest={state.currentSubtest + 1} totalSubtests={subtests.length}
+          item={state.currentItem + 1} totalItems={st.items.length} />
+        {st.chronometre && <TimerArc total={timerTotal} remaining={timeLeft} />}
+        {!st.chronometre && <p className="dim small mb-12">Prenez le temps nécessaire</p>}
+        <h3 className="mb-12">Question {state.currentItem + 1}/{st.items.length}</h3>
+        <QuestionComponent item={item} onAnswer={onAnswer} />
+      </div>
+    );
+  }
+
+  return null;
+}
+
+// --- Report Screen ---
+function ReportScreen({ state, dispatch }) {
+  const results = state.results;
+  const globalData = estimerScoreGlobal(results);
+  const comments = commentairesQualitatifs(results);
+  const radarRef = useRef(null);
+  const chartRef = useRef(null);
+
+  // Domain scores for bars & radar
+  const domainData = useMemo(() => {
+    const data = [];
+    for (const [dom, ids] of Object.entries(DOMAINES)) {
+      const scores = ids.filter(id => results[id]).map(id => results[id]);
+      if (scores.length) {
+        const pct = scores.reduce((s,r)=>s+r.score,0) / scores.reduce((s,r)=>s+r.max,0);
+        data.push({ label: dom.split('—')[1]?.trim() || dom, code: dom.split('—')[0]?.trim() || dom, pct, obtenu: scores.reduce((s,r)=>s+r.score,0), max: scores.reduce((s,r)=>s+r.max,0) });
+      }
+    }
+    return data;
+  }, [results]);
+
+  // Radar chart
+  useEffect(() => {
+    if (!radarRef.current || !domainData.length) return;
+    if (chartRef.current) chartRef.current.destroy();
+    const ctx = radarRef.current.getContext('2d');
+    chartRef.current = new Chart(ctx, {
+      type: 'radar',
+      data: {
+        labels: domainData.map(d => d.code),
+        datasets: [{
+          label: 'Performance (%)',
+          data: domainData.map(d => Math.round(d.pct * 100)),
+          backgroundColor: 'rgba(0, 212, 170, 0.12)',
+          borderColor: '#00d4aa',
+          borderWidth: 2,
+          pointBackgroundColor: '#2ef5c8',
+          pointBorderColor: '#00d4aa',
+          pointRadius: 4,
+        }],
+      },
+      options: {
+        responsive: true,
+        scales: {
+          r: {
+            beginAtZero: true, max: 100,
+            grid: { color: 'rgba(0, 212, 170, 0.1)' },
+            angleLines: { color: 'rgba(0, 212, 170, 0.1)' },
+            pointLabels: { color: 'var(--text)', font: { size: 11, family: 'Inter' } },
+            ticks: { display: false },
+          },
+        },
+        plugins: { legend: { display: false } },
+      },
+    });
+  }, [domainData]);
+
+  const duration = state.startTime ? Math.round((Date.now() - state.startTime) / 1000) : 0;
+  const minutes = Math.floor(duration / 60);
+  const seconds = duration % 60;
+
+  return (
+    <div className="card card-wide fade-in">
+      <h1 style={{ textAlign: 'center' }}>
+        {state.demoMode ? 'Rapport de Démonstration' : 'Rapport d\'Évaluation Cognitive'}
+      </h1>
+      {state.demoMode && <p style={{ textAlign: 'center', color: 'var(--warning)', fontSize: '0.85rem' }}>Session d'entraînement — résultats non valides</p>}
+
+      <div className="dim small mt-8" style={{ textAlign: 'center' }}>
+        {state.age && `Âge : ${state.age} ans`}
+        {duration > 0 && ` — Durée : ${minutes} min ${seconds.toString().padStart(2,'0')} s`}
+      </div>
+
+      {/* IQ Gauge */}
+      <div className="iq-gauge mt-20">
+        <div className="iq-number">{globalData.scoreEstime}</div>
+        <div className="iq-label">Score estimé (indicatif)</div>
+        <div className="iq-interval">[{globalData.icBas} – {globalData.icHaut}] ±10 pts</div>
+        <div className="dim small mt-8">{niveauVerbal(globalData.pct)}</div>
+        <div className="dim small mt-4">
+          Score brut : {globalData.totalObtenu}/{globalData.totalMax} ({(globalData.pctBrut*100).toFixed(1)}%) —
+          Score équilibré : {(globalData.pct*100).toFixed(1)}%
+        </div>
+      </div>
+
+      <hr className="section-divider" />
+
+      {/* Score Table */}
+      <h2>Scores par sous-test</h2>
+      <table className="score-table">
+        <thead><tr><th>N°</th><th>Sous-test</th><th>Score</th><th>%</th></tr></thead>
+        <tbody>
+          {Object.keys(results).sort((a,b) => a-b).map(sid => {
+            const r = results[sid];
+            const pct = r.max ? (r.score / r.max * 100) : 0;
+            return (
+              <tr key={sid}>
+                <td className="mono">{sid}</td>
+                <td>{r.nom}</td>
+                <td className="mono">{r.score}/{r.max}</td>
+                <td className="mono">{pct.toFixed(0)}%</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+
+      <hr className="section-divider" />
+
+      {/* Domain Bars */}
+      <h2>Scores par domaine cognitif</h2>
+      {domainData.map(d => (
+        <div key={d.label} className="domain-bar">
+          <div className="domain-label">{d.label}</div>
+          <div className="domain-track">
+            <div className="domain-fill" style={{ width: `${d.pct * 100}%` }} />
+          </div>
+          <div className="domain-pct">{(d.pct * 100).toFixed(0)}%</div>
+        </div>
+      ))}
+
+      {/* Radar Chart */}
+      {domainData.length > 2 && (
+        <>
+          <hr className="section-divider" />
+          <h2>Profil cognitif</h2>
+          <div className="radar-container">
+            <canvas ref={radarRef} />
+          </div>
+        </>
+      )}
+
+      <hr className="section-divider" />
+
+      {/* Qualitative Notes */}
+      <h2>Commentaires qualitatifs</h2>
+      {comments.map((c, i) => (
+        <div key={i} className="qualitative-note">{c}</div>
+      ))}
+
+      {/* Age note */}
+      {state.age && parseInt(state.age) >= 45 && (
+        <p className="dim small mt-12">
+          Note : à {state.age} ans, la vitesse de traitement (Gs) décline naturellement.
+          Ce simulateur ne corrige pas les normes par âge.
+        </p>
+      )}
+
+      {/* Disclaimer */}
+      <div className="disclaimer">
+        <strong>Rappel important :</strong> Ce rapport est issu d'une simulation éducative, non d'une évaluation
+        clinique standardisée. Le score estimé ne constitue pas un QI officiel.
+        Pour une évaluation neuropsychologique officielle, consultez un professionnel agréé.
+      </div>
+
+      <button className="btn mt-24" style={{ width: '100%' }} onClick={() => dispatch({ type: 'RESTART' })}>
+        Recommencer
+      </button>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════
+// APP
+// ═══════════════════════════════════════════
+
+function App() {
+  const [state, dispatch] = useReducer(reducer, initialState);
+
+  return (
+    <>
+      <button className="theme-toggle" onClick={() => dispatch({ type: 'TOGGLE_THEME' })}
+        title={state.theme === 'dark' ? 'Mode clair' : 'Mode sombre'}>
+        {state.theme === 'dark' ? (
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+          </svg>
+        ) : (
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        )}
+      </button>
+      {state.demoMode && state.screen !== 'intro' && <div className="demo-badge">Demo</div>}
+      {state.screen === 'intro' && <IntroScreen state={state} dispatch={dispatch} />}
+      {state.screen === 'test' && <TestRunner state={state} dispatch={dispatch} />}
+      {state.screen === 'report' && <ReportScreen state={state} dispatch={dispatch} />}
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('app-root')).render(<App />);
+</script>
+</body>
+</html>
